@@ -13,6 +13,10 @@ flowchart LR
 
 El monorepo usa npm workspaces: `apps/web` contiene el cliente, `apps/api` la API y `packages/shared` queda reservado para contratos compartidos. El almacenamiento local no se confirma en Git.
 
+## Interfaz de Fase 2
+
+React Router organiza rutas públicas y de preparación administrativa; `navigation.ts` centraliza enlaces, etiquetas y búsqueda. `AppShell` aporta navegación adaptable, menús y migas. Los componentes en `ui/` comparten estilos mediante variables CSS y el tema se guarda en almacenamiento local del navegador. El dashboard usa estados pendientes en vez de estadísticas inventadas. Las rutas administrativas aún no tienen autenticación ni aislamiento implementados y son exclusivamente para desarrollo local.
+
 ## Flujo de estado
 
 La web solicita `GET /api/health`; Vite redirige `/api` a Express en desarrollo. Express consulta MariaDB con Prisma. El endpoint devuelve `200` solo si la consulta funciona; devuelve `503` si no funciona. De este modo la interfaz no presenta una conexión ficticia.

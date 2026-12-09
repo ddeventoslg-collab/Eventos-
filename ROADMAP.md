@@ -6,21 +6,24 @@ Objetivo: crear el monorepo, comprobar herramientas, conectar MariaDB mediante P
 
 Criterios de aceptación: frontend y backend ejecutables, migración inicial aplicada, conexión real verificada, comunicación frontend/API, secretos ignorados y pruebas iniciales aprobadas.
 
-Estado: completada y verificada el 8 de diciembre de 2026. Se instalaron dependencias, se aprovisionaron `eventflow_qr` y la base sombra aislada de Prisma, se aplicó la migración inicial y se verificaron API, MariaDB y proxy del frontend. La siguiente fase queda bloqueada hasta autorización explícita.
+Estado: completada y verificada el 8 de diciembre de 2026. Se instalaron dependencias, se aprovisionaron `eventflow_qr` y la base sombra aislada de Prisma, se aplicó la migración inicial y se verificaron API, MariaDB y proxy del frontend.
+
+## Fase 2 — Identidad visual y navegación
+
+Estado: implementada y verificada con las limitaciones descritas en `PROGRESS.md`. Incluye identidad vectorial, sistema de estilos y componentes, interfaz pública y administrativa, rutas, estados pendientes, tema persistente y navegación adaptable. Playwright revisa rutas y consola, teclado, tema y tres tamaños de pantalla. La Fase 3 requiere autorización explícita.
 
 ## Fases posteriores (requieren autorización antes de iniciar)
 
-1. Diseño visual, navegación y sistema de diseño.
-2. Autenticación local/OAuth, organizaciones, roles y aislamiento.
-3. Eventos y configuraciones de evento.
-4. Formularios dinámicos.
-5. Inscripciones y participantes.
-6. Códigos QR.
-7. Acreditaciones y asistencias.
-8. Editor y emisión de certificados.
-9. Correos: cuentas conectadas Google/Microsoft, SMTP, colas y reintentos.
-10. Dashboard, reportes y exportaciones.
-11. Seguridad integral, rendimiento y pruebas finales.
-12. Preparación controlada para producción.
+1. Autenticación local/OAuth, organizaciones, roles y aislamiento.
+2. Eventos y configuraciones de evento.
+3. Formularios dinámicos.
+4. Inscripciones y participantes.
+5. Códigos QR.
+6. Acreditaciones y asistencias.
+7. Editor y emisión de certificados.
+8. Correos: cuentas conectadas Google/Microsoft, SMTP, colas y reintentos.
+9. Dashboard, reportes y exportaciones.
+10. Seguridad integral, rendimiento y pruebas finales.
+11. Preparación controlada para producción.
 
 Dependencias clave: los eventos requieren organización/autorización; formularios preceden inscripciones; inscripciones preceden QR, acreditaciones y certificados; las cuentas de correo requieren autenticación y aislamiento por organización.

@@ -2,7 +2,7 @@
 
 Plataforma web SaaS multi-organización para crear eventos, recibir inscripciones, controlar acreditaciones mediante QR, emitir certificados y enviar comunicaciones desde la cuenta autorizada del organizador.
 
-La implementación actual corresponde exclusivamente a la Fase 1: monorepo, API de salud, cliente web de verificación, seguridad HTTP inicial y esquema Prisma mínimo. Los módulos funcionales se implementarán en sus fases autorizadas.
+La implementación actual incluye la base técnica de la Fase 1 y la identidad visual, navegación y estructura de interfaz de la Fase 2. Las pantallas de gestión son estructuras iniciales; autenticación, eventos, correos, certificados y los demás módulos funcionales se implementarán en sus fases autorizadas.
 
 ## Tecnologías
 
@@ -51,7 +51,9 @@ npm run dev
 - Estado: `http://localhost:3000/api/health`
 - phpMyAdmin: `http://localhost/phpmyadmin`
 
-La web consulta `/api/health` mediante el proxy de Vite. Si MariaDB no responde, el endpoint devuelve `503` y la interfaz lo indica; no simula una conexión correcta.
+El endpoint `GET /api/health` está disponible directamente y mediante el proxy de Vite. Si MariaDB no responde, devuelve `503`.
+
+Abre `http://localhost:5173/` para ver la página pública y selecciona «Explorar plataforma» para acceder a la estructura administrativa. También puedes visitar `http://localhost:5173/app`. La vista no requiere inicio de sesión durante esta fase y no debe exponerse en internet. El buscador de navegación admite `Ctrl+K` (o `⌘+K`), `Enter` y `Escape`; el selector de tema se conserva en el navegador.
 
 ## Calidad
 
@@ -61,7 +63,10 @@ npm run typecheck
 npm run test
 npm run build
 npm run format:check
+npm run test:e2e
 ```
+
+Las pruebas Playwright usan Google Chrome instalado y arrancan Vite temporalmente en el puerto 5173. Cubren rutas, consola, búsqueda, teclado, persistencia del tema y diseños de escritorio, tableta y móvil; las capturas se guardan en `apps/web/test-results/`, excluido de Git. Son verificaciones iniciales, no sustituyen una auditoría integral de accesibilidad.
 
 ## XAMPP y MariaDB
 

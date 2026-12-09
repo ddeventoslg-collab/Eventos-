@@ -2,7 +2,16 @@
 
 ## Estado actual
 
-Fase 1 completada y verificada el 8 de diciembre de 2026; no se ha autorizado el inicio de la Fase 2.
+Fases 1 y 2 implementadas y verificadas el 8 de diciembre de 2026. La Fase 3 requiere autorización.
+
+## Fase 2
+
+- Identidad vectorial propia, favicon, paleta, tipografía de sistema, iconos Lucide y estilos compartidos con modo claro/oscuro persistente.
+- Portada pública, acceso/registro/recuperación visuales, dashboard, páginas de módulos, perfil y 404. Las funciones futuras se identifican como pendientes; no se muestran cifras ficticias.
+- Barra lateral adaptable y plegable, migas, búsqueda con `Ctrl+K`/`⌘+K`, menús de perfil, organización y notificaciones, enlaces y accesos rápidos.
+- Componentes compartidos de tarjeta, estado vacío, botones, campos, selectores, alertas, tabla, paginación, progreso, esqueleto y diálogo. Los controles de negocio, filtros específicos y confirmaciones se integrarán con cada módulo futuro.
+- Playwright: 6/6 pruebas aprobadas; 28 rutas, errores de consola, teclado/búsqueda, persistencia del tema, menú móvil, 375/768/1440 px y capturas en claro/oscuro. Se revisaron visualmente capturas de escritorio y móvil. Estas pruebas no constituyen una auditoría exhaustiva de accesibilidad ni de lectores de pantalla.
+- `lint`, `typecheck`, `format:check`, `build` y 2/2 pruebas Vitest aprobados; API y proxy devolvieron `ok` con MariaDB real. No se hicieron envíos ni conexiones OAuth.
 
 ## Implementado
 
@@ -30,9 +39,9 @@ Fase 1 completada y verificada el 8 de diciembre de 2026; no se ha autorizado el
 
 ## Pendiente / bloqueo
 
-- Esperar autorización antes de iniciar la Fase 2.
+- Esperar autorización antes de iniciar la Fase 3.
 - Antes de un despliegue o uso fuera de desarrollo: reemplazar los secretos locales si se exponen, crear los clientes OAuth reales, registrar URI de redirección definitivas y completar la verificación de proveedores necesaria.
-- La identidad de autor de Git se configuró y verificó localmente; el primer commit de Fase 1 se prepara con esa identidad.
+- La identidad de autor de Git se configuró y verificó localmente; la Fase 1 quedó en el commit `d527986`.
 - La autenticación, el control de acceso multi-organización, la validación de remitentes y el cifrado de tokens todavía no están implementados; el esquema inicial por sí solo no impide vincular un evento con una cuenta de correo de otra organización. Deben implementarse y probarse en las fases correspondientes antes de usar datos reales.
 - Las dos pruebas automatizadas de salud simulan la consulta de base de datos; la conectividad real se verificó por separado. La API escucha en todas las interfaces de red por defecto, por lo que debe restringirse o protegerse antes de exponerla fuera del entorno local.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.0] - 2026-12-08
+
+- Identidad vectorial, estilos, modo claro/oscuro, componentes reutilizables, interfaz pública y estructura administrativa adaptable.
+- Navegación y búsqueda funcionales, menús y pantallas de módulos futuros identificadas como pendientes.
+- Pruebas Playwright de rutas, consola, teclado, temas y tamaños de pantalla; conexión real de API y MariaDB verificada.
+
 ## [0.1.0] - 2026-12-08
 
 ### Added
