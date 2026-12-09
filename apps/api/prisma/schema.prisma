@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider          = "mysql"
+  url               = env("DATABASE_URL")
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum MemberRole {
+  OWNER
+  ADMIN
+  ORGANIZER
+  ACCREDITATION_OPERATOR
+}
+
+enum AuthProvider {
+  LOCAL
+  GOOGLE
+  MICROSOFT
+}
+
+enum EmailProvider {
+  GOOGLE
+  MICROSOFT
+  SMTP
+}
+
+enum EmailAccountStatus {
+  CONNECTED
+  REAUTH_REQUIRED
+  DISCONNECTED
+  ERROR
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  REGISTRATION_OPEN
+  REGISTRATION_CLOSED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  ARCHIVED
+}
+
+model User {
+  id                      String               @id @default(cuid())
+  email                   String               @unique @db.VarChar(191)
+  displayName             String?              @db.VarChar(191)
+  passwordHash            String?              @db.VarChar(255)
+  emailVerifiedAt         DateTime?
+  isActive                Boolean              @default(true)
+  identities              AuthIdentity[]
+  memberships             OrganizationMember[]
+  sessions                Session[]
+  ownedEmailAccounts      EmailAccount[]       @relation("EmailAccountOwner")
+  organizedEvents         Event[]              @relation("EventOrganizer")
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
+}
+
+model AuthIdentity {
+  id                String       @id @default(cuid())
+  userId            String
+  provider          AuthProvider
+  providerAccountId String       @db.VarChar(191)
+  emailAtProvider   String?      @db.VarChar(191)
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Organization {
+  id            String               @id @default(cuid())
+  name          String               @db.VarChar(191)
+  slug          String               @unique @db.VarChar(191)
+  status        OrganizationStatus   @default(ACTIVE)
+  timezone      String               @default("America/Bogota") @db.VarChar(64)
+  members       OrganizationMember[]
+  events        Event[]
+  emailAccounts EmailAccount[]
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+}
+
+model OrganizationMember {
+  id             String       @id @default(cuid())
+  organizationId String
+  userId         String
+  role           MemberRole   @default(ORGANIZER)
+  isActive       Boolean      @default(true)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@index([organizationId, role])
+}
+
+model Session {
+  id           String    @id @default(cuid())
+  userId       String
+  tokenHash    String    @unique @db.VarChar(255)
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  ipAddress    String?   @db.VarChar(64)
+  userAgent    String?   @db.VarChar(512)
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([userId, expiresAt])
+}
+
+model EmailAccount {
+  id                    String             @id @default(cuid())
+  organizationId        String
+  ownerUserId           String
+  provider              EmailProvider
+  senderEmail           String             @db.VarChar(191)
+  status                EmailAccountStatus @default(DISCONNECTED)
+  scopes                Json?
+  accessTokenEncrypted  String?            @db.Text
+  refreshTokenEncrypted String?            @db.Text
+  tokenExpiresAt        DateTime?
+  smtpConfigEncrypted   String?            @db.Text
+  lastErrorCode         String?            @db.VarChar(64)
+  lastConnectedAt       DateTime?
+  disconnectedAt        DateTime?
+  organization          Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  owner                 User               @relation("EmailAccountOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  senderEvents          Event[]            @relation("EventSender")
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  @@unique([organizationId, senderEmail])
+  @@index([organizationId, status])
+  @@index([ownerUserId])
+}
+
+model Event {
+  id                 String       @id @default(cuid())
+  organizationId     String
+  organizerId        String
+  senderEmailId      String?
+  name               String       @db.VarChar(191)
+  publicSlug         String       @unique @db.VarChar(191)
+  status             EventStatus  @default(DRAFT)
+  startsAt           DateTime?
+  endsAt             DateTime?
+  timezone           String       @default("America/Bogota") @db.VarChar(64)
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  organizer          User         @relation("EventOrganizer", fields: [organizerId], references: [id], onDelete: Restrict)
+  senderEmailAccount EmailAccount? @relation("EventSender", fields: [senderEmailId], references: [id], onDelete: SetNull)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@index([organizationId, status])
+  @@index([organizerId])
+  @@index([senderEmailId])
+}

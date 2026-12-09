@@ -1,0 +1,22 @@
+# Changelog
+
+## [0.1.0] - 2026-12-08
+
+### Added
+
+- Monorepo npm para web, API y paquetes compartidos.
+- API de estado protegida por configuración HTTP inicial y prueba de integración.
+- Cliente React inicial que verifica la comunicación real con la API.
+- Esquema Prisma inicial multi-organización con bases para identidad OAuth y remitentes autorizados.
+- Migración inicial de MariaDB y una base sombra local aislada para Prisma.
+- Reglas de desarrollo, arquitectura, roadmap, progreso, guía de entorno/OAuth y configuración de calidad.
+
+### Verified
+
+- Conexión real API–Prisma–MariaDB y proxy Vite–API.
+- Formato, lint, tipos, 2 pruebas de integración y build de producción.
+- Auditoría final: comprobación de archivos preparados para Git y exclusión del `.env` local, repetición de pruebas y verificación de la migración y conexión reales.
+
+### Pending
+
+- Autorización para iniciar la Fase 2.
