@@ -7,8 +7,8 @@ Fases 1 y 2 implementadas. Fase 3 autorizada y en curso; no está lista para uso
 ## Subfases de la Fase 3
 
 - 3.1: registro e inicio de sesión tradicionales, cierre y sesión básica implementados y verificados contra `eventflow_qr_test` y Chrome.
-- 3.2: gestión de sesiones y protección de rutas implementadas; no avanzar a 3.3 sin autorización.
-- 3.3: organizaciones y espacios de trabajo, pendiente.
+- 3.2: gestión de sesiones y protección de rutas implementadas.
+- 3.3: organizaciones y espacios de trabajo implementados y verificados; no avanzar a 3.4 sin autorización.
 - 3.4: usuarios, colaboradores, roles y permisos, pendiente.
 - 3.5: recuperación de contraseña y verificación de correo, pendiente.
 - 3.6: autenticación con Google y Microsoft, pendiente.
@@ -16,12 +16,18 @@ Fases 1 y 2 implementadas. Fase 3 autorizada y en curso; no está lista para uso
 
 ## Fase 3 — avance parcial
 
+- 3.3: creación transaccional de organización, propietario y auditoría; listado de membresías activas, consulta y edición autorizadas, archivo lógico por propietario y logotipos PNG/JPEG/WebP recodificados con Sharp. El logo se configura después de crear la organización. El correo de contacto no autoriza envíos.
+- El contexto de organización se guarda por pestaña en `sessionStorage` y no es una credencial: el backend comprueba la membresía y el estado de organización en cada solicitud. El selector valida el identificador contra el servidor. Los módulos futuros requieren aplicar el mismo aislamiento; no se han verificado módulos inexistentes.
+- Se agregó la migración `20261210170000_organization_details` en desarrollo y pruebas, tras crear `storage/eventflow_qr_before_33_20261210_150340.sql`; la copia está excluida de Git y su restauración aún no se ha ensayado.
+- Se verificó la creación de dos organizaciones, dos cuentas aisladas, edición, cambio de contexto, membresía inactiva, rol sin permisos, organización archivada, manipulación de IDs, carga de logo y navegación entre pestañas. Una prueba ejecuta renovaciones simultáneas y confirma que como máximo una usa el token anterior; la revocación preventiva concurrente sigue siendo una limitación conocida.
+- Verificaciones de 3.3: 15/15 pruebas Vitest con MariaDB aislada; 7/7 Playwright (el recorrido real usa una cuenta y dos pestañas; el aislamiento entre dos cuentas se comprueba en la API); lint, tipos, formato y build aprobados. La restauración de organizaciones archivadas aún no tiene interfaz.
+
 - 3.2: middleware central de sesión, expiración y última actividad, renovación explícita con rotación, detección de reutilización del token inmediatamente anterior y revocación de la sesión afectada. La detección no conserva una cadena completa de generaciones; solicitudes concurrentes que usen una cookie anterior tras renovar pueden provocar una revocación preventiva.
 - El perfil permite consultar y revocar sesiones propias, cerrar otras o todas, renovar y consultar actividad. Se validan Origin y cookies HttpOnly/SameSite=Strict; en producción se exige HTTPS en los orígenes CORS y cookies Secure.
 - Los intentos de acceso se limitan por cuenta con un contador persistente y una ventana de 15 minutos, además del límite por IP en memoria. La respuesta de registro es genérica tanto para cuentas nuevas como duplicadas. Los bloqueos por cuenta pueden permitir denegación temporal por terceros y deberán reforzarse en la auditoría integral.
 - La migración `20261210160000_session_security` se aplicó en desarrollo y pruebas. Se generó una copia previa en `storage/eventflow_qr_before_32_20261210_144303.sql`, excluida de Git; no se probó su restauración.
 - Verificación de 3.2: 13/13 pruebas Vitest con `eventflow_qr_test`, incluyendo expiración, revocación individual y masiva, rotación, reutilización, CSRF, cookie manipulada y límite persistente tras recrear la aplicación; 7/7 pruebas Playwright, incluida la página de seguridad y renovación real. Formato, lint, tipos y compilación aprobados.
-- No hay endpoints de negocio ni aislamiento entre organizaciones aún: el middleware debe aplicarse a cada ruta privada futura junto a la autorización por recurso. La política de contraseñas, recuperación, verificación de correo y OAuth permanecen en subfases posteriores.
+- El aislamiento verificado cubre exclusivamente los endpoints de organizaciones. El middleware debe aplicarse a cada ruta privada futura junto a la autorización por recurso. La política de contraseñas, recuperación, verificación de correo y OAuth permanecen en subfases posteriores.
 
 - Se definieron modelos Prisma y una migración SQL aditiva para tokens de verificación y recuperación, consentimientos, invitaciones y auditoría. La migración se aplicó correctamente en `eventflow_qr` y en la nueva base independiente `eventflow_qr_test`.
 - Antes de migrar se creó `storage/eventflow_qr_backup_20261210_140831.sql` mediante mysqldump; se verificó su tamaño y el marcador de finalización, pero no se ha ensayado una restauración. `storage` está excluido de Git y puede contener datos sensibles.
@@ -73,7 +79,7 @@ Fases 1 y 2 implementadas. Fase 3 autorizada y en curso; no está lista para uso
 - Continuar la implementación e integración de autenticación y aislamiento de la Fase 3; la base de pruebas independiente ya está disponible.
 - Antes de un despliegue o uso fuera de desarrollo: reemplazar los secretos locales si se exponen, crear los clientes OAuth reales, registrar URI de redirección definitivas y completar la verificación de proveedores necesaria.
 - La identidad de autor de Git se configuró y verificó localmente; la Fase 1 quedó en el commit `d527986`.
-- El control de acceso multi-organización, la validación de remitentes y el cifrado de tokens todavía no están implementados; el esquema inicial por sí solo no impide vincular un evento con una cuenta de correo de otra organización. Deben implementarse y probarse en las fases correspondientes antes de usar datos reales.
+- La validación de remitentes y el cifrado de tokens de correo todavía no están implementados; el esquema inicial por sí solo no impide vincular un evento con una cuenta de correo de otra organización. Deben implementarse y probarse en las fases correspondientes antes de usar datos reales.
 - Las dos pruebas automatizadas de salud simulan la consulta de base de datos; la conectividad real se verificó por separado. La API escucha en todas las interfaces de red por defecto, por lo que debe restringirse o protegerse antes de exponerla fuera del entorno local.
 
 No hay errores críticos identificados. Vitest y Vite requieren ejecutar su proceso auxiliar `esbuild` fuera del sandbox de esta sesión; fuera de ese aislamiento, ambas verificaciones finalizaron correctamente.

@@ -12,9 +12,11 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
+import type { User } from "../auth/api";
 import type { NavigationItem } from "../navigation";
 import { Badge, Card, EmptyState, TextLink } from "../ui/Primitives";
+import { useOrganizations } from "../organizations/state";
 
 const metrics: { label: string; icon: LucideIcon; color: string }[] = [
   { label: "Eventos activos", icon: CalendarDays, color: "blue" },
@@ -55,6 +57,8 @@ const quickLinks = [
 ];
 
 export function DashboardPage({ welcome = false }: { welcome?: boolean }) {
+  const { active } = useOrganizations();
+  const { user } = useOutletContext<{ user: User | null }>();
   return (
     <div className="page dashboard-page">
       <div className="page-heading">
@@ -63,10 +67,15 @@ export function DashboardPage({ welcome = false }: { welcome?: boolean }) {
             <span /> TU ESPACIO, TUS EVENTOS
           </div>
           <h1>
-            {welcome ? "Bienvenido a EventFlow" : "Tu dashboard"}
+            {welcome
+              ? `Bienvenido a EventFlow${user?.displayName ? `, ${user.displayName}` : ""}`
+              : "Tu dashboard"}
             <span className="heading-sparkle">✳</span>
           </h1>
-          <p>Todo lo que necesitas para crear experiencias que conectan.</p>
+          <p>
+            Espacio activo: {active?.name}. Todo lo que necesitas para crear
+            experiencias que conectan.
+          </p>
         </div>
         <Link className="button button-primary" to="/app/eventos/nuevo">
           <Plus size={17} /> Crear evento

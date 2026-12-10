@@ -6,6 +6,8 @@ import { navigation } from "./navigation";
 import { ThemeProvider } from "./ui/Theme";
 import { Protected, RealAuthPage } from "./auth/Auth";
 import { SecurityPage } from "./pages/SecurityPage";
+import { OrganizationProvider, WorkspaceGuard } from "./organizations/context";
+import { OrganizationForm } from "./organizations/OrganizationPage";
 
 export function App() {
   return (
@@ -26,51 +28,70 @@ export function App() {
             element={<AuthPage mode="recover" />}
           />
           <Route element={<Protected />}>
-            <Route element={<AppShell />}>
-              <Route path="/app" element={<DashboardPage welcome />} />
-              <Route path="/app/dashboard" element={<DashboardPage />} />
-              {navigation
-                .flatMap((section) => section.items)
-                .filter(
-                  (item) =>
-                    !["/app", "/app/dashboard", "/app/perfil"].includes(
-                      item.path,
-                    ),
-                )
-                .map((item) => (
-                  <Route
-                    key={item.path}
-                    path={item.path}
-                    element={<WorkspacePage item={item} />}
-                  />
-                ))}
-              <Route path="/app/perfil" element={<SecurityPage />} />
-              <Route
-                path="/app/eventos/nuevo"
-                element={
-                  <WorkspacePage
-                    item={{
-                      label: "Crear evento",
-                      path: "/app/eventos/nuevo",
-                      description:
-                        "Los detalles de tu próximo evento comenzarán aquí.",
-                    }}
-                  />
-                }
-              />
-              <Route
-                path="/app/certificados/editor"
-                element={
-                  <WorkspacePage
-                    item={{
-                      label: "Editor de certificados",
-                      path: "/app/certificados/editor",
-                      description:
-                        "Diseña certificados personalizados para cada ocasión.",
-                    }}
-                  />
-                }
-              />
+            <Route
+              element={
+                <OrganizationProvider>
+                  <AppShell />
+                </OrganizationProvider>
+              }
+            >
+              <Route element={<WorkspaceGuard />}>
+                <Route path="/app" element={<DashboardPage welcome />} />
+                <Route path="/app/dashboard" element={<DashboardPage />} />
+                {navigation
+                  .flatMap((section) => section.items)
+                  .filter(
+                    (item) =>
+                      ![
+                        "/app",
+                        "/app/dashboard",
+                        "/app/perfil",
+                        "/app/organizaciones",
+                      ].includes(item.path),
+                  )
+                  .map((item) => (
+                    <Route
+                      key={item.path}
+                      path={item.path}
+                      element={<WorkspacePage item={item} />}
+                    />
+                  ))}
+                <Route path="/app/perfil" element={<SecurityPage />} />
+                <Route
+                  path="/app/organizaciones"
+                  element={<OrganizationForm />}
+                />
+                <Route
+                  path="/app/organizaciones/nueva"
+                  element={<OrganizationForm create />}
+                />
+                <Route
+                  path="/app/eventos/nuevo"
+                  element={
+                    <WorkspacePage
+                      item={{
+                        label: "Crear evento",
+                        path: "/app/eventos/nuevo",
+                        description:
+                          "Los detalles de tu próximo evento comenzarán aquí.",
+                      }}
+                    />
+                  }
+                />
+                <Route
+                  path="/app/certificados/editor"
+                  element={
+                    <WorkspacePage
+                      item={{
+                        label: "Editor de certificados",
+                        path: "/app/certificados/editor",
+                        description:
+                          "Diseña certificados personalizados para cada ocasión.",
+                      }}
+                    />
+                  }
+                />
+              </Route>
             </Route>
           </Route>
           <Route path="*" element={<NotFoundPage />} />

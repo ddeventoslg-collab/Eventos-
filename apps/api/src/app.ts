@@ -11,6 +11,7 @@ import helmet from "helmet";
 import { allowedOrigins } from "./config/env.js";
 import type { PrismaClient } from "@prisma/client";
 import { authRouter } from "./modules/auth.js";
+import { organizationRouter } from "./modules/organizations.js";
 
 export type DatabaseCheck = () => Promise<void>;
 
@@ -37,6 +38,7 @@ export const createApp = ({ databaseCheck, prisma }: CreateAppOptions) => {
       },
     }),
   );
+  app.use("/api/organizations", express.json({ limit: "420kb" }));
   app.use(express.json({ limit: "10kb" }));
   app.use(cookieParser());
   app.use(
@@ -68,6 +70,7 @@ export const createApp = ({ databaseCheck, prisma }: CreateAppOptions) => {
   });
 
   if (prisma) app.use("/api/auth", authRouter(prisma));
+  if (prisma) app.use("/api/organizations", organizationRouter(prisma));
 
   app.use((_request, response) => {
     response.status(404).json({ error: "Ruta no encontrada." });

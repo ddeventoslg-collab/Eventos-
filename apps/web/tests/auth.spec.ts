@@ -26,10 +26,58 @@ test("registro e inicio y cierre de sesión reales", async ({ page }) => {
   await page.getByLabel("Correo electrónico").fill(email);
   await page.getByLabel("Contraseña").fill("Clave-ficticia-2026");
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
+  await expect(page).toHaveURL(/\/app\/organizaciones\/nueva$/);
+  await page
+    .getByLabel("Nombre", { exact: true })
+    .fill("Organización ficticia Uno");
+  await page.getByLabel("Identificador (slug)").fill(`uno-${randomUUID()}`);
+  await page.getByRole("button", { name: "Crear organización" }).click();
   await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByText("Persona de prueba")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /Persona de prueba/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Espacio activo: Organización ficticia Uno."),
+  ).toBeVisible();
+  const tab = await page.context().newPage();
+  await tab.goto("/app");
+  await expect(
+    tab.getByText("Espacio activo: Organización ficticia Uno."),
+  ).toBeVisible();
+  await page.goto("/app/organizaciones/nueva");
+  await page
+    .getByLabel("Nombre", { exact: true })
+    .fill("Organización ficticia Dos");
+  await page.getByLabel("Identificador (slug)").fill(`dos-${randomUUID()}`);
+  await page.getByRole("button", { name: "Crear organización" }).click();
+  await expect(
+    page.getByText("Espacio activo: Organización ficticia Dos."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /ESPACIO DE TRABAJO/ }).click();
+  await page
+    .getByRole("button", { name: /Organización ficticia Uno · OWNER/ })
+    .click();
+  await expect(
+    page.getByText("Espacio activo: Organización ficticia Uno."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /ESPACIO DE TRABAJO/ }).click();
+  await page
+    .getByRole("button", { name: /Organización ficticia Dos · OWNER/ })
+    .click();
+  await expect(
+    tab.getByText("Espacio activo: Organización ficticia Uno."),
+  ).toBeVisible();
+  await page.goto("/app/organizaciones");
+  await page
+    .getByLabel("Nombre", { exact: true })
+    .fill("Organización ficticia Editada");
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(page.getByRole("status")).toContainText("Cambios guardados");
+  await tab.close();
   await page.reload();
-  await expect(page.getByText("Persona de prueba")).toBeVisible();
+  await expect(
+    page.getByText("Persona de prueba", { exact: true }),
+  ).toBeVisible();
   await page.goto("/app/perfil");
   await expect(
     page.getByRole("heading", { name: "Seguridad y sesiones" }),

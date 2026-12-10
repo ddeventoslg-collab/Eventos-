@@ -16,7 +16,7 @@ Estado: implementada y verificada con las limitaciones descritas en `PROGRESS.md
 
 - 3.1 Registro e inicio de sesión tradicionales, sesión básica y protección inicial de rutas: implementada y verificada con las limitaciones de `PROGRESS.md`.
 - 3.2 Gestión de sesiones y protección de rutas: implementada con renovación explícita y comprobaciones documentadas; ver `PROGRESS.md`.
-- 3.3 Organizaciones y espacios de trabajo: pendiente.
+- 3.3 Organizaciones y espacios de trabajo: implementada y verificada con las limitaciones documentadas en `PROGRESS.md`.
 - 3.4 Usuarios, colaboradores, roles y permisos: pendiente.
 - 3.5 Recuperación de contraseña y verificación de correo: pendiente.
 - 3.6 Autenticación con Google y Microsoft: pendiente.

@@ -1,6 +1,27 @@
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
+  await page.route("**/api/organizations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        organizations: [
+          {
+            id: "ficticia",
+            name: "Organización ficticia",
+            slug: "ficticia",
+            type: "OTHER",
+            country: "Colombia",
+            timezone: "America/Bogota",
+            language: "es",
+            primaryColor: "#385de4",
+            role: "OWNER",
+          },
+        ],
+      }),
+    }),
+  );
   await page.route("**/api/auth/sessions", (route) =>
     route.fulfill({
       status: 200,

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.3] — Organizaciones y espacios de trabajo
+
+- Creación transaccional de organizaciones y propietarios, selección por pestaña, edición, logotipos y archivo lógico.
+- Validación de membresía y permisos en los endpoints de organizaciones; pruebas de aislamiento y renovación concurrente.
+- Migración aditiva aplicada tras copia local en desarrollo y en la base de pruebas.
+
 ## [0.3.2] — Seguridad de sesiones
 
 - Middleware de sesión, actividad, renovación con rotación y detección de reutilización del token anterior, revocación individual y masiva.

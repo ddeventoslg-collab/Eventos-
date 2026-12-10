@@ -22,8 +22,11 @@ import { navigation } from "../navigation";
 import { Brand } from "../ui/Brand";
 import { useTheme } from "../ui/themeContext";
 import { currentUser, type User } from "../auth/api";
+import { useOrganizations } from "../organizations/state";
 
 export function AppShell() {
+  const { active, organizations, select } = useOrganizations();
+  const [organizationError, setOrganizationError] = useState("");
   const [user, setUser] = useState<User | null>(null);
   useEffect(() => {
     let active = true;
@@ -287,22 +290,59 @@ export function AppShell() {
                 setMenu(menu === "organization" ? null : "organization")
               }
             >
-              <span className="organization-icon">E</span>
+              <span className="organization-icon">
+                {active?.logo ? (
+                  <img
+                    src={active.logo}
+                    alt=""
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "contain",
+                    }}
+                  />
+                ) : (
+                  (active?.name[0] ?? "E")
+                )}
+              </span>
               <span>
                 <small>ESPACIO DE TRABAJO</small>
-                <strong>Tu organización</strong>
+                <strong>{active?.name ?? "Sin organización"}</strong>
               </span>
               <ChevronsUpDown size={15} />
             </button>
             {menu === "organization" && (
               <div className="popover org-popover">
                 <strong>Organizaciones</strong>
-                <p>
-                  El selector se conectará cuando esté disponible la gestión de
-                  organizaciones.
-                </p>
+                {organizations.map((organization) => (
+                  <button
+                    key={organization.id}
+                    className="org-choice"
+                    onClick={() => {
+                      void select(organization.id)
+                        .then(() => {
+                          setMenu(null);
+                          setOrganizationError("");
+                          navigate("/app");
+                        })
+                        .catch(() =>
+                          setOrganizationError("Organización no disponible."),
+                        );
+                    }}
+                  >
+                    {organization.name} · {organization.role}
+                    {organization.id === active?.id ? " ✓" : ""}
+                  </button>
+                ))}
+                {organizationError && <p role="alert">{organizationError}</p>}
                 <Link to="/app/organizaciones" onClick={() => setMenu(null)}>
-                  Ver organizaciones
+                  Configurar organización
+                </Link>
+                <Link
+                  to="/app/organizaciones/nueva"
+                  onClick={() => setMenu(null)}
+                >
+                  Crear organización
                 </Link>
               </div>
             )}
@@ -312,7 +352,7 @@ export function AppShell() {
           </div>
         </div>
         <main id="contenido" className="content" tabIndex={-1}>
-          <Outlet />
+          <Outlet context={{ user }} />
         </main>
         <footer className="app-footer">
           <span>© EventFlow QR · Hecho para conectar personas</span>

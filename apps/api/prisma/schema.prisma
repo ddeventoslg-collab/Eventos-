@@ -87,6 +87,18 @@ model AuthIdentity {
 model Organization {
   id            String               @id @default(cuid())
   name          String               @db.VarChar(191)
+  shortName     String?              @db.VarChar(100)
+  type          String               @default("OTHER") @db.VarChar(50)
+  description   String?              @db.Text
+  logo          String?              @db.LongText
+  country       String               @default("Colombia") @db.VarChar(100)
+  region        String?              @db.VarChar(100)
+  city          String?              @db.VarChar(100)
+  contactEmail  String?              @db.VarChar(191)
+  phone         String?              @db.VarChar(40)
+  website       String?              @db.VarChar(500)
+  language      String               @default("es") @db.VarChar(20)
+  primaryColor  String               @default("#385de4") @db.VarChar(7)
   slug          String               @unique @db.VarChar(191)
   status        OrganizationStatus   @default(ACTIVE)
   timezone      String               @default("America/Bogota") @db.VarChar(64)
