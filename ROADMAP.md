@@ -14,7 +14,7 @@ Estado: implementada y verificada con las limitaciones descritas en `PROGRESS.md
 
 ## Fases posteriores (requieren autorización antes de iniciar)
 
-1. Autenticación local/OAuth, organizaciones, roles y aislamiento.
+1. **Fase 3 — en curso:** autenticación local/OAuth, organizaciones, roles y aislamiento. Las primitivas y el esquema inicial están preparados; la migración y la integración requieren MariaDB. Ver `PROGRESS.md`.
 2. Eventos y configuraciones de evento.
 3. Formularios dinámicos.
 4. Inscripciones y participantes.

@@ -4,6 +4,8 @@ Plataforma web SaaS multi-organización para crear eventos, recibir inscripcione
 
 La implementación actual incluye la base técnica de la Fase 1 y la identidad visual, navegación y estructura de interfaz de la Fase 2. Las pantallas de gestión son estructuras iniciales; autenticación, eventos, correos, certificados y los demás módulos funcionales se implementarán en sus fases autorizadas.
 
+**Fase 3 en curso:** existen primitivas de seguridad y una migración preparada, pero no hay registro, inicio de sesión, OAuth, autorización ni protección de rutas funcionales. La migración de Fase 3 no se ha aplicado; no uses datos reales ni expongas esta versión a internet.
+
 ## Tecnologías
 
 - React, TypeScript, Vite y Tailwind CSS.
@@ -68,6 +70,8 @@ npm run test:e2e
 
 Las pruebas Playwright usan Google Chrome instalado y arrancan Vite temporalmente en el puerto 5173. Cubren rutas, consola, búsqueda, teclado, persistencia del tema y diseños de escritorio, tableta y móvil; las capturas se guardan en `apps/web/test-results/`, excluido de Git. Son verificaciones iniciales, no sustituyen una auditoría integral de accesibilidad.
 
+Si el puerto 5173 está ocupado, en PowerShell puede usarse otro: `$env:PLAYWRIGHT_PORT='5174'; npm.cmd run test:e2e`.
+
 ## XAMPP y MariaDB
 
 XAMPP es solo el entorno local. Apache puede servir phpMyAdmin, pero EventFlow QR siempre usa la API Express. La aplicación debe conectar a `127.0.0.1`, no a un usuario administrador permanente. Mantén `utf8mb4` y `utf8mb4_unicode_ci` para la base de datos.
@@ -77,6 +81,28 @@ Si 3306 está ocupado, identifica el proceso antes de cambiar puertos. Si MariaD
 ## OAuth y cuentas de correo conectadas
 
 Fase 1 solo prepara el modelo y las variables; no hay conexión OAuth activa ni se envían correos.
+
+**Estado actual:** los callbacks de ejemplo todavía no están implementados. Los pasos siguientes preparan las credenciales para una integración futura; no permiten iniciar sesión hasta que se implemente y pruebe el flujo.
+
+### Preparación de Google
+
+1. En Google Cloud Console crea o selecciona un proyecto y configura la pantalla de consentimiento en Google Auth Platform con nombre de aplicación, correos de contacto y audiencia apropiada.
+2. Si la audiencia es externa y está en pruebas, agrega las cuentas de prueba autorizadas. No publiques la aplicación para completar esta fase.
+3. En Clientes, crea credenciales OAuth de tipo aplicación web y registra la URI local indicada en `GOOGLE_REDIRECT_URI`. Confirma la URI definitiva cuando exista la implementación del callback.
+4. Copia el Client ID y Client Secret solo a `apps/api/.env`. Para inicio de sesión se prevén `openid`, `email` y `profile`; `gmail.send` es un consentimiento separado para una fase posterior.
+5. Antes de producción, revisa el estado de publicación y la verificación que Google exija para los permisos realmente solicitados.
+
+Fuentes oficiales: [configuración del cliente Google](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) y [OpenID Connect de Google](https://developers.google.com/identity/openid-connect/openid-connect).
+
+### Preparación de Microsoft
+
+1. En el centro de administración Microsoft Entra, entra a Registros de aplicaciones y crea una aplicación con el tipo de cuentas compatibles con cuentas personales e institucionales, si tu tenant lo permite.
+2. En Autenticación agrega una plataforma Web y registra la URI local indicada en `MICROSOFT_REDIRECT_URI`; confirma la ruta definitiva cuando exista el callback.
+3. En Certificados y secretos crea un secreto de cliente para desarrollo y guárdalo junto al identificador de aplicación exclusivamente en `apps/api/.env`. No lo compartas por chat ni lo guardes en Git.
+4. Para identidad se prevén `openid`, `profile` y `email`. La autorización delegada `Mail.Send` corresponde a un consentimiento posterior y separado. Algunas organizaciones pueden requerir aprobación administrativa.
+5. Antes de producción registra las URI HTTPS definitivas y revisa las políticas y consentimiento aplicables al tenant.
+
+Fuentes oficiales: [registro de aplicaciones de Microsoft](https://learn.microsoft.com/en-us/graph/auth-register-app-v2) y [flujo de autorización con PKCE](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow).
 
 Para Google, crea un proyecto en Google Cloud Console, configura la pantalla de consentimiento, habilita Gmail API y crea un cliente OAuth de tipo web. Registra `GOOGLE_REDIRECT_URI` (localmente `http://localhost:3000/api/auth/google/callback`). La futura autorización separará el inicio de sesión (OIDC: `openid`, `email`, `profile`) de la autorización explícita de envío (`https://www.googleapis.com/auth/gmail.send`). Para producción, registrar las URI definitivas y completar la verificación requerida por Google antes de solicitar el alcance sensible de Gmail.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.0] — Fase 3 en curso
+
+- Preparados modelos y migración aditiva para tokens de un solo uso, consentimiento, invitaciones y auditoría; sin aplicar por fallo de inicio de MariaDB.
+- Añadidas primitivas de bcrypt/JWT, validaciones y política inicial de autorización con pruebas unitarias. Aún no están integradas en endpoints ni interfaz.
+- Playwright admite un puerto local alternativo mediante `PLAYWRIGHT_PORT`.
+
 ## [0.2.0] - 2026-12-08
 
 - Identidad vectorial, estilos, modo claro/oscuro, componentes reutilizables, interfaz pública y estructura administrativa adaptable.

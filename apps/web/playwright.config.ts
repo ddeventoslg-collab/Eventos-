@@ -1,16 +1,26 @@
 import { defineConfig } from "@playwright/test";
 
+const testPort = process.env.PLAYWRIGHT_PORT || "5173";
+if (
+  !/^\d{1,5}$/.test(testPort) ||
+  Number(testPort) < 1 ||
+  Number(testPort) > 65535
+) {
+  throw new Error("PLAYWRIGHT_PORT debe ser un puerto válido.");
+}
+const baseURL = `http://localhost:${testPort}`;
+
 export default defineConfig({
   testDir: "./tests",
   use: {
-    baseURL: "http://localhost:5173",
+    baseURL,
     browserName: "chromium",
     launchOptions: { channel: "chrome" },
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "npm run dev -- --host localhost",
-    url: "http://localhost:5173",
+    command: `npm run dev -- --host localhost --port ${testPort}`,
+    url: baseURL,
     reuseExistingServer: false,
     timeout: 60000,
   },
