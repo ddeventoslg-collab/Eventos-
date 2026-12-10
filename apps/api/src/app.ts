@@ -9,14 +9,17 @@ import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 
 import { allowedOrigins } from "./config/env.js";
+import type { PrismaClient } from "@prisma/client";
+import { authRouter } from "./modules/auth.js";
 
 export type DatabaseCheck = () => Promise<void>;
 
 export interface CreateAppOptions {
   databaseCheck: DatabaseCheck;
+  prisma?: PrismaClient;
 }
 
-export const createApp = ({ databaseCheck }: CreateAppOptions) => {
+export const createApp = ({ databaseCheck, prisma }: CreateAppOptions) => {
   const app = express();
 
   app.disable("x-powered-by");
@@ -63,6 +66,8 @@ export const createApp = ({ databaseCheck }: CreateAppOptions) => {
       });
     }
   });
+
+  if (prisma) app.use("/api/auth", authRouter(prisma));
 
   app.use((_request, response) => {
     response.status(404).json({ error: "Ruta no encontrada." });

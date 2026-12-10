@@ -21,8 +21,21 @@ import {
 import { navigation } from "../navigation";
 import { Brand } from "../ui/Brand";
 import { useTheme } from "../ui/themeContext";
+import { currentUser, type User } from "../auth/api";
 
 export function AppShell() {
+  const [user, setUser] = useState<User | null>(null);
+  useEffect(() => {
+    let active = true;
+    currentUser()
+      .then((value) => {
+        if (active) setUser(value);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menu, setMenu] = useState<
@@ -231,21 +244,35 @@ export function AppShell() {
               >
                 <span className="avatar">EF</span>
                 <span className="profile-copy">
-                  <strong>Tu cuenta</strong>
-                  <small>Sin iniciar sesión</small>
+                  <strong>{user?.displayName || "Tu cuenta"}</strong>
+                  <small>
+                    {user?.emailVerifiedAt
+                      ? "Correo verificado"
+                      : "Correo sin verificar"}
+                  </small>
                 </span>
                 <ChevronDown size={14} />
               </button>
               {menu === "profile" && (
                 <div className="popover profile-popover">
                   <strong>Tu cuenta</strong>
-                  <p>La autenticación estará disponible próximamente.</p>
+                  <p>{user?.email}</p>
                   <Link to="/app/perfil" onClick={() => setMenu(null)}>
                     Ver perfil
                   </Link>
-                  <Link to="/iniciar-sesion" onClick={() => setMenu(null)}>
-                    Inicio de sesión
-                  </Link>
+                  <button
+                    className="text-link"
+                    onClick={async () => {
+                      const response = await fetch("/api/auth/logout", {
+                        method: "POST",
+                        credentials: "same-origin",
+                      });
+                      if (response.ok)
+                        navigate("/iniciar-sesion", { replace: true });
+                    }}
+                  >
+                    Cerrar sesión
+                  </button>
                 </div>
               )}
             </div>

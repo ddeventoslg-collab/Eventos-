@@ -18,10 +18,22 @@ export default defineConfig({
     launchOptions: { channel: "chrome" },
     screenshot: "only-on-failure",
   },
-  webServer: {
-    command: `npm run dev -- --host localhost --port ${testPort}`,
-    url: baseURL,
-    reuseExistingServer: false,
-    timeout: 60000,
-  },
+  webServer: [
+    ...(process.env.EVENTFLOW_TEST_DATABASE_URL
+      ? [
+          {
+            command: "npm run dev --workspace=@eventflow/api",
+            url: "http://localhost:3001/api/health",
+            reuseExistingServer: false,
+            timeout: 60000,
+          },
+        ]
+      : []),
+    {
+      command: `npm run dev -- --host localhost --port ${testPort}`,
+      url: baseURL,
+      reuseExistingServer: false,
+      timeout: 60000,
+    },
+  ],
 });

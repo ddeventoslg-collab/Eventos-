@@ -1,5 +1,22 @@
 import { expect, test } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/auth/me", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        user: {
+          id: "ficticio",
+          displayName: "Persona ficticia",
+          email: "prueba@example.test",
+          emailVerifiedAt: null,
+        },
+      }),
+    }),
+  );
+});
+
 const routes = [
   "/",
   "/iniciar-sesion",

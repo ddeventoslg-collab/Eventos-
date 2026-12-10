@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.1] — Registro e inicio de sesión
+
+- Registro por correo con bcrypt y consentimientos, inicio/cierre y consulta de sesión en MariaDB.
+- Cookie de sesión HttpOnly, control de origen, limitación de intentos y protección visual básica de rutas administrativas.
+- Pruebas de integración en MariaDB aislada y recorrido real en Chrome. Verificación de correo, recuperación, permisos y sesiones avanzadas permanecen pendientes.
+
 ## [0.3.0] — Fase 3 en curso
 
 - Preparados modelos y migración aditiva para tokens de un solo uso, consentimiento, invitaciones y auditoría; aplicada en desarrollo y en la base de pruebas independiente tras copia de seguridad.

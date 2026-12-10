@@ -4,6 +4,16 @@
 
 Fases 1 y 2 implementadas. Fase 3 autorizada y en curso; no está lista para uso real.
 
+## Subfases de la Fase 3
+
+- 3.1: registro e inicio de sesión tradicionales, cierre y sesión básica implementados y verificados contra `eventflow_qr_test` y Chrome.
+- 3.2: gestión avanzada de sesiones y protección de rutas, pendiente de autorización.
+- 3.3: organizaciones y espacios de trabajo, pendiente.
+- 3.4: usuarios, colaboradores, roles y permisos, pendiente.
+- 3.5: recuperación de contraseña y verificación de correo, pendiente.
+- 3.6: autenticación con Google y Microsoft, pendiente.
+- 3.7: auditoría de seguridad y pruebas integrales, pendiente.
+
 ## Fase 3 — avance parcial
 
 - Se definieron modelos Prisma y una migración SQL aditiva para tokens de verificación y recuperación, consentimientos, invitaciones y auditoría. La migración se aplicó correctamente en `eventflow_qr` y en la nueva base independiente `eventflow_qr_test`.
@@ -13,7 +23,9 @@ Fases 1 y 2 implementadas. Fase 3 autorizada y en curso; no está lista para uso
 - MariaDB estaba activa en la sesión actual y Prisma confirmó ambas migraciones aplicadas. La prueba de integración de solo lectura confirmó que la conexión usa `eventflow_qr_test` y que las dos migraciones están aplicadas; no verifica aún aislamiento de datos de organizaciones.
 - Verificación actual: 10/10 pruebas Vitest (incluida la integración con MariaDB de prueba), 6/6 Playwright, lint, tipos, formato y build aprobados.
 - Auditoría npm: se reportan 4 vulnerabilidades de severidad alta en el árbol de Prisma (`prisma`, `@prisma/config`, `deepmerge-ts` y `effect`); npm propone una actualización principal de Prisma. No se aplicó automáticamente una actualización incompatible.
-- Falta implementar y verificar registro, inicio/cierre/renovación de sesión, verificación de correo, recuperación, OAuth, organizaciones, roles persistentes, invitaciones, perfil, autorización por recurso y protección de rutas. Las páginas administrativas de Fase 2 siguen accesibles como vista previa sin autenticación: no usar con datos reales ni exponer a internet.
+- Pendientes: renovación avanzada de sesiones, verificación de correo, recuperación, OAuth, organizaciones, roles persistentes, invitaciones, perfil y autorización por recurso. Las rutas visuales administrativas exigen una sesión válida; todavía no hay endpoints de negocio administrativos. No usar con datos reales ni exponer a internet.
+- 3.1 usa sesión opaca aleatoria, hash en MariaDB y cookie HttpOnly SameSite=Strict (Secure en producción); la cookie se revoca en servidor. Los POST de autenticación comprueban Origin y tienen límite por IP en memoria. La verificación de correo todavía no existe; las funcionalidades de negocio permanecen pendientes.
+- Las pruebas de 3.1 verificaron registro, duplicados, hash, credenciales, `me`, revocación con repetición de cookie, rechazo CSRF, recarga y recorrido real en Chrome con base de pruebas. Las cuentas ficticias creadas durante pruebas permanecen únicamente en `eventflow_qr_test`.
 - Google y Microsoft no están integrados ni probados. No se han recibido credenciales ni se han enviado correos.
 
 ## Fase 2
@@ -54,7 +66,7 @@ Fases 1 y 2 implementadas. Fase 3 autorizada y en curso; no está lista para uso
 - Continuar la implementación e integración de autenticación y aislamiento de la Fase 3; la base de pruebas independiente ya está disponible.
 - Antes de un despliegue o uso fuera de desarrollo: reemplazar los secretos locales si se exponen, crear los clientes OAuth reales, registrar URI de redirección definitivas y completar la verificación de proveedores necesaria.
 - La identidad de autor de Git se configuró y verificó localmente; la Fase 1 quedó en el commit `d527986`.
-- La autenticación, el control de acceso multi-organización, la validación de remitentes y el cifrado de tokens todavía no están implementados; el esquema inicial por sí solo no impide vincular un evento con una cuenta de correo de otra organización. Deben implementarse y probarse en las fases correspondientes antes de usar datos reales.
+- El control de acceso multi-organización, la validación de remitentes y el cifrado de tokens todavía no están implementados; el esquema inicial por sí solo no impide vincular un evento con una cuenta de correo de otra organización. Deben implementarse y probarse en las fases correspondientes antes de usar datos reales.
 - Las dos pruebas automatizadas de salud simulan la consulta de base de datos; la conectividad real se verificó por separado. La API escucha en todas las interfaces de red por defecto, por lo que debe restringirse o protegerse antes de exponerla fuera del entorno local.
 
 No hay errores críticos identificados. Vitest y Vite requieren ejecutar su proceso auxiliar `esbuild` fuera del sandbox de esta sesión; fuera de ese aislamiento, ambas verificaciones finalizaron correctamente.

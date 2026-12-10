@@ -12,7 +12,10 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       proxy: {
         "/api": {
-          target: environment.VITE_API_PROXY_TARGET || "http://localhost:3000",
+          target:
+            process.env.VITE_API_PROXY_TARGET ||
+            environment.VITE_API_PROXY_TARGET ||
+            "http://localhost:3000",
           changeOrigin: true,
         },
       },

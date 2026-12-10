@@ -4,7 +4,7 @@ Plataforma web SaaS multi-organización para crear eventos, recibir inscripcione
 
 La implementación actual incluye la base técnica de la Fase 1 y la identidad visual, navegación y estructura de interfaz de la Fase 2. Las pantallas de gestión son estructuras iniciales; autenticación, eventos, correos, certificados y los demás módulos funcionales se implementarán en sus fases autorizadas.
 
-**Fase 3 en curso:** existen primitivas de seguridad y una migración aplicada, pero no hay registro, inicio de sesión, OAuth, autorización ni protección de rutas funcionales. No uses datos reales ni expongas esta versión a internet.
+**Fase 3 en curso:** el registro y acceso por correo están disponibles con sesión básica. La verificación de correo, recuperación, OAuth, permisos y organizaciones siguen pendientes. No uses datos reales ni expongas esta versión a internet.
 
 ## Tecnologías
 
@@ -55,7 +55,7 @@ npm run dev
 
 El endpoint `GET /api/health` está disponible directamente y mediante el proxy de Vite. Si MariaDB no responde, devuelve `503`.
 
-Abre `http://localhost:5173/` para ver la página pública y selecciona «Explorar plataforma» para acceder a la estructura administrativa. También puedes visitar `http://localhost:5173/app`. La vista no requiere inicio de sesión durante esta fase y no debe exponerse en internet. El buscador de navegación admite `Ctrl+K` (o `⌘+K`), `Enter` y `Escape`; el selector de tema se conserva en el navegador.
+Abre `http://localhost:5173/`, selecciona «Crear una cuenta» desde inicio de sesión, registra nombre, correo y contraseña de al menos 12 caracteres, y acepta las casillas. Inicia sesión con los mismos datos; tu nombre aparecerá en el encabezado. Desde el menú de perfil puedes cerrar sesión. La verificación de correo aún está pendiente y los módulos de negocio aún no están habilitados. El buscador de navegación admite `Ctrl+K` (o `⌘+K`), `Enter` y `Escape`; el selector de tema se conserva en el navegador.
 
 ## Calidad
 

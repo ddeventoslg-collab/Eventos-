@@ -4,6 +4,7 @@ import { AuthPage, LandingPage, NotFoundPage } from "./pages/PublicPages";
 import { DashboardPage, WorkspacePage } from "./pages/WorkspacePages";
 import { navigation } from "./navigation";
 import { ThemeProvider } from "./ui/Theme";
+import { Protected, RealAuthPage } from "./auth/Auth";
 
 export function App() {
   return (
@@ -11,51 +12,61 @@ export function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<LandingPage />} />
-          <Route path="/iniciar-sesion" element={<AuthPage mode="login" />} />
-          <Route path="/registro" element={<AuthPage mode="register" />} />
+          <Route
+            path="/iniciar-sesion"
+            element={<RealAuthPage key="login" mode="login" />}
+          />
+          <Route
+            path="/registro"
+            element={<RealAuthPage key="register" mode="register" />}
+          />
           <Route
             path="/recuperar-contrasena"
             element={<AuthPage mode="recover" />}
           />
-          <Route element={<AppShell />}>
-            <Route path="/app" element={<DashboardPage welcome />} />
-            <Route path="/app/dashboard" element={<DashboardPage />} />
-            {navigation
-              .flatMap((section) => section.items)
-              .filter((item) => !["/app", "/app/dashboard"].includes(item.path))
-              .map((item) => (
-                <Route
-                  key={item.path}
-                  path={item.path}
-                  element={<WorkspacePage item={item} />}
-                />
-              ))}
-            <Route
-              path="/app/eventos/nuevo"
-              element={
-                <WorkspacePage
-                  item={{
-                    label: "Crear evento",
-                    path: "/app/eventos/nuevo",
-                    description:
-                      "Los detalles de tu próximo evento comenzarán aquí.",
-                  }}
-                />
-              }
-            />
-            <Route
-              path="/app/certificados/editor"
-              element={
-                <WorkspacePage
-                  item={{
-                    label: "Editor de certificados",
-                    path: "/app/certificados/editor",
-                    description:
-                      "Diseña certificados personalizados para cada ocasión.",
-                  }}
-                />
-              }
-            />
+          <Route element={<Protected />}>
+            <Route element={<AppShell />}>
+              <Route path="/app" element={<DashboardPage welcome />} />
+              <Route path="/app/dashboard" element={<DashboardPage />} />
+              {navigation
+                .flatMap((section) => section.items)
+                .filter(
+                  (item) => !["/app", "/app/dashboard"].includes(item.path),
+                )
+                .map((item) => (
+                  <Route
+                    key={item.path}
+                    path={item.path}
+                    element={<WorkspacePage item={item} />}
+                  />
+                ))}
+              <Route
+                path="/app/eventos/nuevo"
+                element={
+                  <WorkspacePage
+                    item={{
+                      label: "Crear evento",
+                      path: "/app/eventos/nuevo",
+                      description:
+                        "Los detalles de tu próximo evento comenzarán aquí.",
+                    }}
+                  />
+                }
+              />
+              <Route
+                path="/app/certificados/editor"
+                element={
+                  <WorkspacePage
+                    item={{
+                      label: "Editor de certificados",
+                      path: "/app/certificados/editor",
+                      description:
+                        "Diseña certificados personalizados para cada ocasión.",
+                    }}
+                  />
+                }
+              />
+            </Route>
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

@@ -3,6 +3,7 @@ import { env } from "./config/env.js";
 import { prisma } from "./lib/prisma.js";
 
 const app = createApp({
+  prisma,
   databaseCheck: async () => {
     await prisma.$queryRaw`SELECT 1`;
   },

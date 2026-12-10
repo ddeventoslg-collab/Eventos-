@@ -12,6 +12,16 @@ Estado: completada y verificada el 8 de diciembre de 2026. Se instalaron depende
 
 Estado: implementada y verificada con las limitaciones descritas en `PROGRESS.md`. Incluye identidad vectorial, sistema de estilos y componentes, interfaz pública y administrativa, rutas, estados pendientes, tema persistente y navegación adaptable. Playwright revisa rutas y consola, teclado, tema y tres tamaños de pantalla. La Fase 3 requiere autorización explícita.
 
+## Fase 3 — subfases
+
+- 3.1 Registro e inicio de sesión tradicionales, sesión básica y protección inicial de rutas: implementada y verificada con las limitaciones de `PROGRESS.md`.
+- 3.2 Gestión avanzada de sesiones y protección de rutas: pendiente de autorización.
+- 3.3 Organizaciones y espacios de trabajo: pendiente.
+- 3.4 Usuarios, colaboradores, roles y permisos: pendiente.
+- 3.5 Recuperación de contraseña y verificación de correo: pendiente.
+- 3.6 Autenticación con Google y Microsoft: pendiente.
+- 3.7 Auditoría de seguridad y pruebas integrales: pendiente.
+
 ## Fases posteriores (requieren autorización antes de iniciar)
 
 1. **Fase 3 — en curso:** autenticación local/OAuth, organizaciones, roles y aislamiento. Las primitivas y el esquema inicial están preparados; la migración y la integración requieren MariaDB. Ver `PROGRESS.md`.
