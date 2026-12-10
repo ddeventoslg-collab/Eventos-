@@ -1945,6 +1945,34 @@ p {
 .ui-dialog h2 {
   margin-bottom: 15px;
 }
+.security-card {
+  padding: 24px;
+  margin-bottom: 16px;
+}
+.security-card h2 {
+  font-size: 17px;
+}
+.security-card p,
+.security-row small {
+  color: var(--nav);
+  font-size: 12px;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.security-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.security-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
 .nav-heading,
 .eyebrow,
 .organization-button small,

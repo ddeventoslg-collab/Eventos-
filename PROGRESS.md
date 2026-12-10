@@ -7,7 +7,7 @@ Fases 1 y 2 implementadas. Fase 3 autorizada y en curso; no está lista para uso
 ## Subfases de la Fase 3
 
 - 3.1: registro e inicio de sesión tradicionales, cierre y sesión básica implementados y verificados contra `eventflow_qr_test` y Chrome.
-- 3.2: gestión avanzada de sesiones y protección de rutas, pendiente de autorización.
+- 3.2: gestión de sesiones y protección de rutas implementadas; no avanzar a 3.3 sin autorización.
 - 3.3: organizaciones y espacios de trabajo, pendiente.
 - 3.4: usuarios, colaboradores, roles y permisos, pendiente.
 - 3.5: recuperación de contraseña y verificación de correo, pendiente.
@@ -15,6 +15,13 @@ Fases 1 y 2 implementadas. Fase 3 autorizada y en curso; no está lista para uso
 - 3.7: auditoría de seguridad y pruebas integrales, pendiente.
 
 ## Fase 3 — avance parcial
+
+- 3.2: middleware central de sesión, expiración y última actividad, renovación explícita con rotación, detección de reutilización del token inmediatamente anterior y revocación de la sesión afectada. La detección no conserva una cadena completa de generaciones; solicitudes concurrentes que usen una cookie anterior tras renovar pueden provocar una revocación preventiva.
+- El perfil permite consultar y revocar sesiones propias, cerrar otras o todas, renovar y consultar actividad. Se validan Origin y cookies HttpOnly/SameSite=Strict; en producción se exige HTTPS en los orígenes CORS y cookies Secure.
+- Los intentos de acceso se limitan por cuenta con un contador persistente y una ventana de 15 minutos, además del límite por IP en memoria. La respuesta de registro es genérica tanto para cuentas nuevas como duplicadas. Los bloqueos por cuenta pueden permitir denegación temporal por terceros y deberán reforzarse en la auditoría integral.
+- La migración `20261210160000_session_security` se aplicó en desarrollo y pruebas. Se generó una copia previa en `storage/eventflow_qr_before_32_20261210_144303.sql`, excluida de Git; no se probó su restauración.
+- Verificación de 3.2: 13/13 pruebas Vitest con `eventflow_qr_test`, incluyendo expiración, revocación individual y masiva, rotación, reutilización, CSRF, cookie manipulada y límite persistente tras recrear la aplicación; 7/7 pruebas Playwright, incluida la página de seguridad y renovación real. Formato, lint, tipos y compilación aprobados.
+- No hay endpoints de negocio ni aislamiento entre organizaciones aún: el middleware debe aplicarse a cada ruta privada futura junto a la autorización por recurso. La política de contraseñas, recuperación, verificación de correo y OAuth permanecen en subfases posteriores.
 
 - Se definieron modelos Prisma y una migración SQL aditiva para tokens de verificación y recuperación, consentimientos, invitaciones y auditoría. La migración se aplicó correctamente en `eventflow_qr` y en la nueva base independiente `eventflow_qr_test`.
 - Antes de migrar se creó `storage/eventflow_qr_backup_20261210_140831.sql` mediante mysqldump; se verificó su tamaño y el marcador de finalización, pero no se ha ensayado una restauración. `storage` está excluido de Git y puede contener datos sensibles.

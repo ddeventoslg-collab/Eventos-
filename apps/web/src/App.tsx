@@ -5,6 +5,7 @@ import { DashboardPage, WorkspacePage } from "./pages/WorkspacePages";
 import { navigation } from "./navigation";
 import { ThemeProvider } from "./ui/Theme";
 import { Protected, RealAuthPage } from "./auth/Auth";
+import { SecurityPage } from "./pages/SecurityPage";
 
 export function App() {
   return (
@@ -31,7 +32,10 @@ export function App() {
               {navigation
                 .flatMap((section) => section.items)
                 .filter(
-                  (item) => !["/app", "/app/dashboard"].includes(item.path),
+                  (item) =>
+                    !["/app", "/app/dashboard", "/app/perfil"].includes(
+                      item.path,
+                    ),
                 )
                 .map((item) => (
                   <Route
@@ -40,6 +44,7 @@ export function App() {
                     element={<WorkspacePage item={item} />}
                   />
                 ))}
+              <Route path="/app/perfil" element={<SecurityPage />} />
               <Route
                 path="/app/eventos/nuevo"
                 element={

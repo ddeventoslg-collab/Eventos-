@@ -32,7 +32,7 @@ export default defineConfig({
     {
       command: `npm run dev -- --host localhost --port ${testPort}`,
       url: baseURL,
-      reuseExistingServer: false,
+      reuseExistingServer: process.env.PLAYWRIGHT_REUSE_SERVER === "1",
       timeout: 60000,
     },
   ],

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.2] — Seguridad de sesiones
+
+- Middleware de sesión, actividad, renovación con rotación y detección de reutilización del token anterior, revocación individual y masiva.
+- Contadores persistentes de intentos, auditoría de acceso y respuestas genéricas de registro; perfil de seguridad para administrar sesiones.
+- Migración aditiva aplicada en desarrollo y pruebas tras copia local; requisitos HTTPS en producción y pruebas de seguridad con datos ficticios.
+
 ## [0.3.1] — Registro e inicio de sesión
 
 - Registro por correo con bcrypt y consentimientos, inicio/cierre y consulta de sesión en MariaDB.

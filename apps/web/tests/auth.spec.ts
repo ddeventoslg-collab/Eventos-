@@ -19,7 +19,9 @@ test("registro e inicio y cierre de sesión reales", async ({ page }) => {
   await page.getByLabel("Acepto los términos y condiciones.").check();
   await page.getByLabel("Acepto el tratamiento de datos.").check();
   await page.getByRole("button", { name: "Crear cuenta" }).click();
-  await expect(page.getByRole("status")).toContainText("Cuenta creada");
+  await expect(page.getByRole("status")).toContainText(
+    "Si es posible crear la cuenta",
+  );
   await page.getByRole("link", { name: "Iniciar sesión" }).click();
   await page.getByLabel("Correo electrónico").fill(email);
   await page.getByLabel("Contraseña").fill("Clave-ficticia-2026");
@@ -28,6 +30,13 @@ test("registro e inicio y cierre de sesión reales", async ({ page }) => {
   await expect(page.getByText("Persona de prueba")).toBeVisible();
   await page.reload();
   await expect(page.getByText("Persona de prueba")).toBeVisible();
+  await page.goto("/app/perfil");
+  await expect(
+    page.getByRole("heading", { name: "Seguridad y sesiones" }),
+  ).toBeVisible();
+  await expect(page.getByText("Sesión actual")).toBeVisible();
+  await page.getByRole("button", { name: "Renovar sesión" }).click();
+  await expect(page.getByText("Sesión actual")).toBeVisible();
   await page.getByRole("button", { name: "Menú de perfil" }).click();
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page).toHaveURL(/iniciar-sesion/);

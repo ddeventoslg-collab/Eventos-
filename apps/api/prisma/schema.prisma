@@ -119,6 +119,8 @@ model Session {
   id           String    @id @default(cuid())
   userId       String
   tokenHash    String    @unique @db.VarChar(255)
+  previousTokenHash String? @unique @db.VarChar(64)
+  lastActiveAt DateTime @default(now())
   expiresAt    DateTime
   revokedAt    DateTime?
   ipAddress    String?   @db.VarChar(64)
@@ -128,6 +130,14 @@ model Session {
   updatedAt    DateTime  @updatedAt
 
   @@index([userId, expiresAt])
+}
+
+model AuthThrottle {
+  keyHash     String   @id @db.VarChar(64)
+  failures    Int      @default(0)
+  windowStart DateTime @default(now())
+  lockedUntil DateTime?
+  updatedAt   DateTime @updatedAt
 }
 
 model EmailVerificationToken {

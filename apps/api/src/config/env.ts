@@ -24,6 +24,26 @@ if (!parsed.success) {
   );
 }
 
+if (parsed.data.NODE_ENV === "production") {
+  const origins = parsed.data.CORS_ORIGIN.split(",").map((origin) =>
+    origin.trim(),
+  );
+  if (
+    origins.some((origin) => {
+      try {
+        const url = new URL(origin);
+        return url.protocol !== "https:" || url.origin !== origin;
+      } catch {
+        return true;
+      }
+    })
+  ) {
+    throw new Error(
+      "En producción CORS_ORIGIN debe contener únicamente orígenes HTTPS válidos.",
+    );
+  }
+}
+
 export const env = parsed.data;
 export const allowedOrigins = env.CORS_ORIGIN.split(",").map((origin) =>
   origin.trim(),

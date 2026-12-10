@@ -15,7 +15,7 @@ Estado: implementada y verificada con las limitaciones descritas en `PROGRESS.md
 ## Fase 3 — subfases
 
 - 3.1 Registro e inicio de sesión tradicionales, sesión básica y protección inicial de rutas: implementada y verificada con las limitaciones de `PROGRESS.md`.
-- 3.2 Gestión avanzada de sesiones y protección de rutas: pendiente de autorización.
+- 3.2 Gestión de sesiones y protección de rutas: implementada con renovación explícita y comprobaciones documentadas; ver `PROGRESS.md`.
 - 3.3 Organizaciones y espacios de trabajo: pendiente.
 - 3.4 Usuarios, colaboradores, roles y permisos: pendiente.
 - 3.5 Recuperación de contraseña y verificación de correo: pendiente.
