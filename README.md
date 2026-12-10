@@ -4,7 +4,7 @@ Plataforma web SaaS multi-organización para crear eventos, recibir inscripcione
 
 La implementación actual incluye la base técnica de la Fase 1 y la identidad visual, navegación y estructura de interfaz de la Fase 2. Las pantallas de gestión son estructuras iniciales; autenticación, eventos, correos, certificados y los demás módulos funcionales se implementarán en sus fases autorizadas.
 
-**Fase 3 en curso:** existen primitivas de seguridad y una migración preparada, pero no hay registro, inicio de sesión, OAuth, autorización ni protección de rutas funcionales. La migración de Fase 3 no se ha aplicado; no uses datos reales ni expongas esta versión a internet.
+**Fase 3 en curso:** existen primitivas de seguridad y una migración aplicada, pero no hay registro, inicio de sesión, OAuth, autorización ni protección de rutas funcionales. No uses datos reales ni expongas esta versión a internet.
 
 ## Tecnologías
 
@@ -69,6 +69,12 @@ npm run test:e2e
 ```
 
 Las pruebas Playwright usan Google Chrome instalado y arrancan Vite temporalmente en el puerto 5173. Cubren rutas, consola, búsqueda, teclado, persistencia del tema y diseños de escritorio, tableta y móvil; las capturas se guardan en `apps/web/test-results/`, excluido de Git. Son verificaciones iniciales, no sustituyen una auditoría integral de accesibilidad.
+
+La prueba `database.integration.test.ts` solo se ejecuta si se define `EVENTFLOW_TEST_DATABASE_URL` con una URL cuyo host sea `127.0.0.1` y base `eventflow_qr_test`. Mantén la credencial fuera de Git. Sin esa variable la prueba se omite; no apunta automáticamente a la base de desarrollo.
+
+La copia SQL previa a la migración se guardó en `storage/`, excluido de Git. Contiene información potencialmente sensible: mantén acceso restringido y realiza una prueba de restauración en una base aislada antes de confiar en ella como recuperación.
+
+El 10 de diciembre la auditoría npm seguía reportando cuatro entradas altas en el árbol `prisma → @prisma/config → deepmerge-ts/effect`. La solución propuesta por npm requiere migrar de Prisma 6 a 7; la [guía oficial de actualización](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v7) indica cambios en configuración y adaptadores. Esta actualización y su compatibilidad con MariaDB deben probarse de forma aislada antes de aplicarse. No se ejecutó `npm audit fix --force`.
 
 Si el puerto 5173 está ocupado, en PowerShell puede usarse otro: `$env:PLAYWRIGHT_PORT='5174'; npm.cmd run test:e2e`.
 

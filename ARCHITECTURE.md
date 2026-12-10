@@ -42,7 +42,7 @@ Las restricciones actuales incluyen correo de usuario único, slug organizaciona
 
 ## Autenticación y correo (diseño aprobado para fases futuras)
 
-Avance de Fase 3: `security/tokens.ts`, `security/validation.ts` y `security/permissions.ts` contienen primitivas y políticas aisladas con pruebas unitarias. Ninguna está conectada todavía a rutas o sesiones, y no constituye una protección efectiva hasta integrar persistencia, validación de sesión y comprobación por recurso. La migración `20261210150000_auth_foundations` fue generada pero aún no aplicada ni comprobada sobre una base real.
+Avance de Fase 3: `security/tokens.ts`, `security/validation.ts` y `security/permissions.ts` contienen primitivas y políticas aisladas con pruebas unitarias. Ninguna está conectada todavía a rutas o sesiones, y no constituye una protección efectiva hasta integrar persistencia, validación de sesión y comprobación por recurso. La migración `20261210150000_auth_foundations` está aplicada en desarrollo y en la base de pruebas independiente.
 
 El acceso tradicional usará contraseña hasheada y sesiones revocables. Google y Microsoft se vincularán mediante OAuth 2.0/OIDC, separando autenticación de autorización de correo. La autorización de envío se almacena en `EmailAccount`, vinculada al usuario propietario y a su organización. Los tokens OAuth y la configuración SMTP se cifrarán antes de persistirlos; el navegador nunca los recibe.
 

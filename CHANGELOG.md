@@ -2,7 +2,7 @@
 
 ## [0.3.0] — Fase 3 en curso
 
-- Preparados modelos y migración aditiva para tokens de un solo uso, consentimiento, invitaciones y auditoría; sin aplicar por fallo de inicio de MariaDB.
+- Preparados modelos y migración aditiva para tokens de un solo uso, consentimiento, invitaciones y auditoría; aplicada en desarrollo y en la base de pruebas independiente tras copia de seguridad.
 - Añadidas primitivas de bcrypt/JWT, validaciones y política inicial de autorización con pruebas unitarias. Aún no están integradas en endpoints ni interfaz.
 - Playwright admite un puerto local alternativo mediante `PLAYWRIGHT_PORT`.
 

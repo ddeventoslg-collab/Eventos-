@@ -2,14 +2,16 @@
 
 ## Estado actual
 
-Fases 1 y 2 implementadas. Fase 3 autorizada el 10 de diciembre de 2026 y en curso; no está lista para uso real.
+Fases 1 y 2 implementadas. Fase 3 autorizada y en curso; no está lista para uso real.
 
 ## Fase 3 — avance parcial
 
-- Se definieron modelos Prisma y una migración SQL aditiva para tokens de verificación y recuperación, consentimientos, invitaciones y auditoría. Prisma generó el cliente y el SQL se generó comparando esquemas, pero la migración todavía no se ha ejecutado ni probado en MariaDB.
+- Se definieron modelos Prisma y una migración SQL aditiva para tokens de verificación y recuperación, consentimientos, invitaciones y auditoría. La migración se aplicó correctamente en `eventflow_qr` y en la nueva base independiente `eventflow_qr_test`.
+- Antes de migrar se creó `storage/eventflow_qr_backup_20261210_140831.sql` mediante mysqldump; se verificó su tamaño y el marcador de finalización, pero no se ha ensayado una restauración. `storage` está excluido de Git y puede contener datos sensibles.
 - Se implementaron primitivas aisladas para bcrypt, tokens aleatorios con hash, JWT de corta duración, validación de registro y una política inicial de permisos. Son funciones de base, no endpoints ni autenticación funcional; sus pruebas son unitarias y usan datos ficticios.
 - Verificaciones del avance parcial: `format:check`, `lint`, `typecheck` y `build` aprobados; Vitest 9/9 pruebas aprobadas; Playwright 6/6 pruebas de la interfaz previa aprobadas usando el puerto alternativo 5174. No se ejecutaron pruebas de integración de autenticación ni aislamiento real entre organizaciones.
-- MariaDB no arrancó: el registro de XAMPP indica `The innodb_system data file 'ibdata1' must be writable` y el puerto 3306 no respondió. El archivo no figura como de solo lectura; la causa exacta de la imposibilidad de escritura no se ha determinado. No se modificaron ni reiniciaron datos de MariaDB. La migración y las pruebas de integración requieren recuperar el servicio y disponer de una base de pruebas independiente.
+- MariaDB estaba activa en la sesión actual y Prisma confirmó ambas migraciones aplicadas. La prueba de integración de solo lectura confirmó que la conexión usa `eventflow_qr_test` y que las dos migraciones están aplicadas; no verifica aún aislamiento de datos de organizaciones.
+- Verificación actual: 10/10 pruebas Vitest (incluida la integración con MariaDB de prueba), 6/6 Playwright, lint, tipos, formato y build aprobados.
 - Auditoría npm: se reportan 4 vulnerabilidades de severidad alta en el árbol de Prisma (`prisma`, `@prisma/config`, `deepmerge-ts` y `effect`); npm propone una actualización principal de Prisma. No se aplicó automáticamente una actualización incompatible.
 - Falta implementar y verificar registro, inicio/cierre/renovación de sesión, verificación de correo, recuperación, OAuth, organizaciones, roles persistentes, invitaciones, perfil, autorización por recurso y protección de rutas. Las páginas administrativas de Fase 2 siguen accesibles como vista previa sin autenticación: no usar con datos reales ni exponer a internet.
 - Google y Microsoft no están integrados ni probados. No se han recibido credenciales ni se han enviado correos.
@@ -49,7 +51,7 @@ Fases 1 y 2 implementadas. Fase 3 autorizada el 10 de diciembre de 2026 y en cur
 
 ## Pendiente / bloqueo
 
-- Restaurar el funcionamiento de MariaDB y preparar una base de pruebas independiente sin modificar datos existentes; continuar la Fase 3.
+- Continuar la implementación e integración de autenticación y aislamiento de la Fase 3; la base de pruebas independiente ya está disponible.
 - Antes de un despliegue o uso fuera de desarrollo: reemplazar los secretos locales si se exponen, crear los clientes OAuth reales, registrar URI de redirección definitivas y completar la verificación de proveedores necesaria.
 - La identidad de autor de Git se configuró y verificó localmente; la Fase 1 quedó en el commit `d527986`.
 - La autenticación, el control de acceso multi-organización, la validación de remitentes y el cifrado de tokens todavía no están implementados; el esquema inicial por sí solo no impide vincular un evento con una cuenta de correo de otra organización. Deben implementarse y probarse en las fases correspondientes antes de usar datos reales.
