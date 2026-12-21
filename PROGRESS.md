@@ -9,12 +9,18 @@ Fases 1 y 2 implementadas. Fase 3 autorizada y en curso; no está lista para uso
 - 3.1: registro e inicio de sesión tradicionales, cierre y sesión básica implementados y verificados contra `eventflow_qr_test` y Chrome.
 - 3.2: gestión de sesiones y protección de rutas implementadas.
 - 3.3: organizaciones y espacios de trabajo implementados y verificados; no avanzar a 3.4 sin autorización.
-- 3.4: usuarios, colaboradores, roles y permisos, pendiente.
+- 3.4: usuarios, colaboradores, roles y permisos, en curso; administración global de superadministrador y verificaciones finales pendientes.
 - 3.5: recuperación de contraseña y verificación de correo, pendiente.
 - 3.6: autenticación con Google y Microsoft, pendiente.
 - 3.7: auditoría de seguridad y pruebas integrales, pendiente.
 
 ## Fase 3 — avance parcial
+
+- 3.4 en curso: se implementaron listas y cambios de membresía, invitaciones locales, roles organizacionales, permisos explícitos, aceptación solo con correo verificado, transferencia con confirmación y auditoría. La administración global de superadministrador sigue pendiente; no se declara cerrada la subfase.
+- La migración `20261210180000_collaborators` se aplicó en desarrollo y pruebas durante la sesión anterior, tras la copia `storage/eventflow_qr_before_34_20261210_152422.sql`. El volcado tiene marcador de terminación y está excluido de Git; su restauración no se ha probado.
+- En la sesión anterior pasaron 16/16 pruebas Vitest contra MariaDB y el recorrido Playwright de invitación/suspensión; una ejecución conjunta mostró un fallo en el recorrido de organizaciones, pendiente de diagnóstico. Esas ejecuciones preceden los últimos cambios y deben repetirse.
+- En la sesión actual pasaron formato, lint, tipos y compilación; también pasaron las dos pruebas unitarias nuevas de permisos. La suite completa obtuvo 9 aprobadas y 7 fallidas porque Prisma no pudo conectar a `127.0.0.1:3306`. Las 6 pruebas visuales Playwright con API simulada pasaron; el recorrido real y las integraciones deben repetirse cuando MariaDB responda.
+- Riesgos aún abiertos: cuatro alertas altas transitivas del árbol de Prisma, restauración no ensayada, posible revocación preventiva en renovaciones simultáneas y ausencia de interfaz para restaurar organizaciones archivadas. No se han enviado correos ni se ha implementado OAuth.
 
 - 3.3: creación transaccional de organización, propietario y auditoría; listado de membresías activas, consulta y edición autorizadas, archivo lógico por propietario y logotipos PNG/JPEG/WebP recodificados con Sharp. El logo se configura después de crear la organización. El correo de contacto no autoriza envíos.
 - El contexto de organización se guarda por pestaña en `sessionStorage` y no es una credencial: el backend comprueba la membresía y el estado de organización en cada solicitud. El selector valida el identificador contra el servidor. Los módulos futuros requieren aplicar el mismo aislamiento; no se han verificado módulos inexistentes.

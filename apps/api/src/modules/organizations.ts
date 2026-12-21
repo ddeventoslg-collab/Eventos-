@@ -88,6 +88,17 @@ export function organizationScope(
       if (
         !authorizeMembership(membership, userId, organizationId, permission)
       ) {
+        if (membership) {
+          await prisma.auditLog.create({
+            data: {
+              actorId: userId,
+              organizationId,
+              action: "authorization.denied",
+              subjectType: "organization",
+              subjectId: organizationId,
+            },
+          });
+        }
         res.status(404).json({ error: "Organización no disponible." });
         return;
       }
@@ -124,10 +135,13 @@ export function organizationRouter(prisma: PrismaClient) {
         orderBy: { createdAt: "asc" },
       });
       res.json({
-        organizations: memberships.map(({ role, organization }) => ({
-          ...organization,
-          role,
-        })),
+        organizations: memberships.map(
+          ({ role, permissions, organization }) => ({
+            ...organization,
+            role,
+            permissions,
+          }),
+        ),
       });
     } catch (error) {
       next(error);
@@ -175,8 +189,8 @@ export function organizationRouter(prisma: PrismaClient) {
     "/:organizationId",
     organizationScope(prisma, "organization:read"),
     (_req, res) => {
-      const { organization, role } = res.locals.membership;
-      res.json({ organization: { ...organization, role } });
+      const { organization, role, permissions } = res.locals.membership;
+      res.json({ organization: { ...organization, role, permissions } });
     },
   );
   router.patch(

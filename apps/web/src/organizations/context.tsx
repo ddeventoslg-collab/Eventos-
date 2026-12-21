@@ -42,6 +42,12 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       { cache: "no-store" },
     );
     if (!response.ok) throw new Error("Organización no disponible.");
+    const { organization } = (await response.json()) as {
+      organization: Organization;
+    };
+    setOrganizations((items) =>
+      items.map((item) => (item.id === id ? organization : item)),
+    );
     sessionStorage.setItem("eventflow-organization", id);
     setActiveId(id);
   }, []);
@@ -78,7 +84,9 @@ export function WorkspaceGuard() {
   const parentContext = useOutletContext();
   if (
     !active &&
-    !["/app/organizaciones/nueva", "/app/perfil"].includes(location.pathname)
+    !["/app/organizaciones/nueva", "/app/perfil", "/app/invitaciones"].includes(
+      location.pathname,
+    )
   )
     return <Navigate to="/app/organizaciones/nueva" replace />;
   return <Outlet context={parentContext} />;

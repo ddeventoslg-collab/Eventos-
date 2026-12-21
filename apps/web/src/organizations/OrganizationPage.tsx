@@ -143,7 +143,11 @@ export function OrganizationForm({ create = false }: { create?: boolean }) {
       </div>
       <section className="card security-card">
         {create && (
-          <p>La aceptación de invitaciones estará disponible próximamente.</p>
+          <p>
+            ¿Tienes una invitación?{" "}
+            <Link to="/app/invitaciones">Introduce el código</Link>. Tu correo
+            debe estar verificado.
+          </p>
         )}
         {error && <p role="alert">{error}</p>}
         {saved && <p role="status">{saved}</p>}

@@ -50,7 +50,14 @@ export function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const searchRef = useRef<HTMLInputElement>(null);
-  const items = navigation.flatMap((section) => section.items);
+  const canReadMembers =
+    active?.role === "OWNER" ||
+    (active?.role === "ADMIN" &&
+      (active.permissions == null ||
+        active.permissions.includes("members:read")));
+  const items = navigation
+    .flatMap((section) => section.items)
+    .filter((item) => item.path !== "/app/usuarios" || canReadMembers);
   const current = items.find((item) => item.path === location.pathname);
   const currentLabel =
     current?.label ??
@@ -124,21 +131,25 @@ export function AppShell() {
             {navigation.map((section) => (
               <div className="nav-section" key={section.label}>
                 <div className="nav-heading">{section.label}</div>
-                {section.items.map(({ label, path, icon: Icon }) => (
-                  <NavLink
-                    key={path}
-                    to={path}
-                    end
-                    className={({ isActive }) =>
-                      `nav-link ${isActive ? "active" : ""}`
-                    }
-                    title={label}
-                    onClick={() => setMobileOpen(false)}
-                  >
-                    {Icon && <Icon size={17} strokeWidth={1.8} />}
-                    <span>{label}</span>
-                  </NavLink>
-                ))}
+                {section.items
+                  .filter(
+                    (item) => item.path !== "/app/usuarios" || canReadMembers,
+                  )
+                  .map(({ label, path, icon: Icon }) => (
+                    <NavLink
+                      key={path}
+                      to={path}
+                      end
+                      className={({ isActive }) =>
+                        `nav-link ${isActive ? "active" : ""}`
+                      }
+                      title={label}
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      {Icon && <Icon size={17} strokeWidth={1.8} />}
+                      <span>{label}</span>
+                    </NavLink>
+                  ))}
               </div>
             ))}
           </nav>

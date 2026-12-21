@@ -12,6 +12,7 @@ import { allowedOrigins } from "./config/env.js";
 import type { PrismaClient } from "@prisma/client";
 import { authRouter } from "./modules/auth.js";
 import { organizationRouter } from "./modules/organizations.js";
+import { teamRouter, invitationRouter } from "./modules/team.js";
 
 export type DatabaseCheck = () => Promise<void>;
 
@@ -70,7 +71,10 @@ export const createApp = ({ databaseCheck, prisma }: CreateAppOptions) => {
   });
 
   if (prisma) app.use("/api/auth", authRouter(prisma));
+  if (prisma)
+    app.use("/api/organizations/:organizationId/team", teamRouter(prisma));
   if (prisma) app.use("/api/organizations", organizationRouter(prisma));
+  if (prisma) app.use("/api/invitations", invitationRouter(prisma));
 
   app.use((_request, response) => {
     response.status(404).json({ error: "Ruta no encontrada." });

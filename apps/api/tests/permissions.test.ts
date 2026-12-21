@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   authorizeMembership,
   canAssignRole,
+  hasPermission,
 } from "../src/security/permissions.js";
 
 describe("política de permisos por organización", () => {
@@ -60,5 +61,30 @@ describe("política de permisos por organización", () => {
     expect(canAssignRole("ADMIN", "ORGANIZER")).toBe(true);
     expect(canAssignRole("ORGANIZER", "ADMIN")).toBe(false);
     expect(canAssignRole("OWNER", "OWNER")).toBe(false);
+  });
+});
+
+describe("permisos de membresía", () => {
+  it("niega permisos de colaboradores salvo concesión explícita y respeta límites del rol", () => {
+    expect(hasPermission("COLLABORATOR", "events:read", null)).toBe(false);
+    expect(hasPermission("COLLABORATOR", "events:read", ["events:read"])).toBe(
+      true,
+    );
+    expect(
+      hasPermission("COLLABORATOR", "members:manage", ["members:manage"]),
+    ).toBe(false);
+    expect(
+      hasPermission("PARTICIPANT", "organization:read", ["organization:read"]),
+    ).toBe(false);
+    expect(hasPermission("ORGANIZER", "events:read", ["members:manage"])).toBe(
+      false,
+    );
+    expect(hasPermission("ADMIN", "events:read", "malformado")).toBe(false);
+  });
+
+  it("impide que administradores deleguen propiedad o se eleven", () => {
+    expect(canAssignRole("ADMIN", "OWNER")).toBe(false);
+    expect(canAssignRole("ADMIN", "ADMIN")).toBe(false);
+    expect(canAssignRole("OWNER", "ADMIN")).toBe(true);
   });
 });

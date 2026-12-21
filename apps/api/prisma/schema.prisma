@@ -18,6 +18,8 @@ enum MemberRole {
   ADMIN
   ORGANIZER
   ACCREDITATION_OPERATOR
+  COLLABORATOR
+  PARTICIPANT
 }
 
 enum AuthProvider {
@@ -64,6 +66,7 @@ model User {
   passwordResetTokens     PasswordResetToken[]
   consentRecords          ConsentRecord[]
   auditLogs               AuditLog[]
+  sentInvitations         Invitation[]
   ownedEmailAccounts      EmailAccount[]       @relation("EmailAccountOwner")
   organizedEvents         Event[]              @relation("EventOrganizer")
   createdAt               DateTime             @default(now())
@@ -117,6 +120,7 @@ model OrganizationMember {
   userId         String
   role           MemberRole   @default(ORGANIZER)
   isActive       Boolean      @default(true)
+  permissions    Json?
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt      DateTime     @default(now())
@@ -192,14 +196,18 @@ model Invitation {
   organizationId String
   email          String       @db.VarChar(191)
   role           MemberRole
+  permissions    Json?
+  invitedById    String?      @db.VarChar(191)
   tokenHash      String       @unique @db.VarChar(64)
   expiresAt      DateTime
   acceptedAt     DateTime?
   revokedAt      DateTime?
   createdAt      DateTime     @default(now())
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invitedBy      User?        @relation(fields: [invitedById], references: [id], onDelete: SetNull)
 
   @@index([organizationId, email])
+  @@index([invitedById])
 }
 
 model AuditLog {

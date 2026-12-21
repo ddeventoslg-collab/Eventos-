@@ -1,6 +1,13 @@
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
+  await page.route("**/api/organizations/*/team/**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ members: [], invitations: [], items: [] }),
+    }),
+  );
   await page.route("**/api/organizations", (route) =>
     route.fulfill({
       status: 200,

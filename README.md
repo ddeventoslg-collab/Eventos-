@@ -2,13 +2,15 @@
 
 Plataforma web SaaS multi-organización para crear eventos, recibir inscripciones, controlar acreditaciones mediante QR, emitir certificados y enviar comunicaciones desde la cuenta autorizada del organizador.
 
-La implementación actual incluye la base técnica de la Fase 1 y la identidad visual, navegación y estructura de interfaz de la Fase 2. Las pantallas de gestión son estructuras iniciales; autenticación, eventos, correos, certificados y los demás módulos funcionales se implementarán en sus fases autorizadas.
+La implementación actual incluye la base técnica, la identidad visual, autenticación local y gestión de organizaciones. Los módulos de eventos, correos y certificados siguen pendientes de sus fases autorizadas.
 
-**Fase 3 en curso:** el registro, acceso por correo y espacios de organización están disponibles. La verificación de correo, recuperación, OAuth y gestión avanzada de colaboradores siguen pendientes. No uses datos reales ni expongas esta versión a internet.
+**Fase 3 en curso:** el registro, acceso por correo y espacios de organización están disponibles. La gestión de colaboradores está en desarrollo; la verificación de correo, recuperación, OAuth y la administración global de superadministrador siguen pendientes. No uses datos reales ni expongas esta versión a internet.
 
 En **Perfil → Seguridad y sesiones** puedes consultar sesiones activas, renovar la actual, revocar una sesión, cerrar las demás o cerrar todas y revisar actividad. La renovación es explícita y cambia el token; reutilizar el token inmediatamente anterior revoca la sesión. Los inicios de sesión están sujetos a límites persistentes por cuenta y por IP en memoria. En producción se requiere HTTPS para los orígenes CORS y la cookie es Secure. La autorización por organización cubre solo las rutas de organizaciones implementadas.
 
 Al iniciar sesión sin membresías activas, crea una organización con nombre e identificador único. El selector superior permite crear otra, cambiar la activa o editarla. Cada pestaña mantiene su selección por separado; el servidor valida cada acceso. En configuración puedes cargar un PNG, JPEG o WebP de hasta 300 KB después de crearla, y el propietario puede archivarla. El correo de contacto no es un remitente autorizado.
+
+La sección **Usuarios y colaboradores** permite administrar membresías y preparar invitaciones locales. Estas no envían correos y solo se pueden aceptar con una cuenta del destinatario cuyo correo esté verificado. La verificación real todavía no existe; la aceptación se comprueba únicamente con cuentas ficticias en `eventflow_qr_test`. El rol global de superadministrador y su administración no están implementados. Los permisos de eventos y envíos son reservas para módulos futuros, no habilitan esas funciones.
 
 ## Tecnologías
 
@@ -60,6 +62,28 @@ npm run dev
 El endpoint `GET /api/health` está disponible directamente y mediante el proxy de Vite. Si MariaDB no responde, devuelve `503`.
 
 Abre `http://localhost:5173/`, selecciona «Crear una cuenta» desde inicio de sesión, registra nombre, correo y contraseña de al menos 12 caracteres, y acepta las casillas. Inicia sesión con los mismos datos; tu nombre aparecerá en el encabezado. Desde el menú de perfil puedes cerrar sesión. La verificación de correo aún está pendiente y los módulos de negocio aún no están habilitados. El buscador de navegación admite `Ctrl+K` (o `⌘+K`), `Enter` y `Escape`; el selector de tema se conserva en el navegador.
+
+### Comprobación local controlada de colaboradores
+
+El siguiente recorrido modifica exclusivamente `eventflow_qr_test`. Comprueba que MariaDB está activa y que los puertos 3000 y 5173 están libres. En PowerShell, desde la raíz del proyecto, prepara la URL de pruebas a partir de tu configuración local, sin mostrarla, y arranca la aplicación en esa misma terminal:
+
+```powershell
+$linea = Get-Content -LiteralPath 'apps/api/.env' | Where-Object { $_ -match '^DATABASE_URL=' }
+$urlLocal = $linea.Substring(13).Trim('"')
+$destino = [Uri]$urlLocal
+if ($destino.Host -ne '127.0.0.1' -or $destino.AbsolutePath -ne '/eventflow_qr') { throw 'Revisa la URL local; no se iniciará la prueba.' }
+$env:DATABASE_URL = $urlLocal.Substring(0, $urlLocal.LastIndexOf('/') + 1) + 'eventflow_qr_test'
+npm.cmd run dev
+```
+
+1. En Chrome abre `http://localhost:5173`, registra una cuenta ficticia como `propietario@example.test`, inicia sesión y crea una organización de prueba.
+2. En una ventana de incógnito registra otra cuenta ficticia, por ejemplo `colaborador@example.test`, e inicia sesión. La cuenta todavía no puede aceptar invitaciones.
+3. Para simular únicamente en la base de pruebas una identidad verificada, abre una segunda terminal PowerShell en la raíz y repite las primeras cinco líneas del bloque anterior. Ejecuta `node apps/api/scripts/verify-test-email.cjs colaborador@example.test`. El script rechaza otras bases y correos que no terminen en `@example.test`; no implementa la verificación real.
+4. En la ventana del propietario abre **Usuarios y colaboradores**, indica el correo ficticio, selecciona **Colaborador**, marca `organization:read` y crea la invitación. Copia el código local que aparece una sola vez; no se envía ningún mensaje.
+5. En la ventana de incógnito abre `http://localhost:5173/app/invitaciones`, introduce el código y acéptalo. En la ventana del propietario recarga la página de colaboradores: el nuevo miembro debe aparecer en la tabla.
+6. Usa el editor de permisos o los botones de suspensión y reactivación, confirma el cambio y vuelve a cargar la ventana del colaborador para comprobar el acceso. **Retirar** quita la membresía, pero conserva la cuenta. La actividad aparece al final de la página si el actor tiene permiso de auditoría.
+
+No marques cuentas reales como verificadas mediante este procedimiento. Al terminar, detén solamente el proceso de desarrollo de EventFlow con `Ctrl+C` en la terminal donde ejecutaste `npm run dev`; XAMPP permanece activo.
 
 ## Calidad
 

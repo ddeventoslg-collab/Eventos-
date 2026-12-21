@@ -8,6 +8,7 @@ import { Protected, RealAuthPage } from "./auth/Auth";
 import { SecurityPage } from "./pages/SecurityPage";
 import { OrganizationProvider, WorkspaceGuard } from "./organizations/context";
 import { OrganizationForm } from "./organizations/OrganizationPage";
+import { TeamRoute, AcceptInvitation } from "./organizations/TeamPage";
 
 export function App() {
   return (
@@ -47,6 +48,7 @@ export function App() {
                         "/app/dashboard",
                         "/app/perfil",
                         "/app/organizaciones",
+                        "/app/usuarios",
                       ].includes(item.path),
                   )
                   .map((item) => (
@@ -57,6 +59,11 @@ export function App() {
                     />
                   ))}
                 <Route path="/app/perfil" element={<SecurityPage />} />
+                <Route path="/app/usuarios" element={<TeamRoute />} />
+                <Route
+                  path="/app/invitaciones"
+                  element={<AcceptInvitation />}
+                />
                 <Route
                   path="/app/organizaciones"
                   element={<OrganizationForm />}

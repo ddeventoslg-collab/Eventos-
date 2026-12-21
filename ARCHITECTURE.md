@@ -15,7 +15,9 @@ El monorepo usa npm workspaces: `apps/web` contiene el cliente, `apps/api` la AP
 
 ## Interfaz de Fase 2
 
-React Router organiza rutas públicas y de preparación administrativa; `navigation.ts` centraliza enlaces, etiquetas y búsqueda. `AppShell` aporta navegación adaptable, menús y migas. Los componentes en `ui/` comparten estilos mediante variables CSS y el tema se guarda en almacenamiento local del navegador. El dashboard usa estados pendientes en vez de estadísticas inventadas. Las rutas administrativas aún no tienen autenticación ni aislamiento implementados y son exclusivamente para desarrollo local.
+React Router organiza rutas públicas y administrativas; `navigation.ts` centraliza enlaces, etiquetas y búsqueda. `AppShell` aporta navegación adaptable, menús y migas. Los componentes en `ui/` comparten estilos mediante variables CSS y el tema se guarda en almacenamiento local del navegador. El dashboard usa estados pendientes en vez de estadísticas inventadas.
+
+Actualización: las rutas administrativas existentes exigen sesión y las rutas de organización consultan la membresía en el servidor. El diseño visual por sí solo no autoriza recursos futuros.
 
 ## Flujo de estado
 
@@ -42,11 +44,13 @@ Las restricciones actuales incluyen correo de usuario único, slug organizaciona
 
 ## Autenticación y correo (diseño aprobado para fases futuras)
 
-Avance de Fase 3.1: `security/tokens.ts` y `security/validation.ts` se utilizan en los endpoints de registro e inicio de sesión; el token de sesión aleatorio se almacena como hash y se comprueba contra sesiones activas. El navegador recibe una cookie HttpOnly SameSite=Strict y los POST comprueban Origin. `security/permissions.ts` sigue siendo una política aislada: no constituye autorización efectiva hasta integrar membresías y comprobaciones por recurso. La migración `20261210150000_auth_foundations` está aplicada en desarrollo y en la base de pruebas independiente.
+Avance de Fase 3.1: `security/tokens.ts` y `security/validation.ts` se utilizan en los endpoints de registro e inicio de sesión; el token de sesión aleatorio se almacena como hash y se comprueba contra sesiones activas. El navegador recibe una cookie HttpOnly SameSite=Strict y los POST comprueban Origin. La migración `20261210150000_auth_foundations` está aplicada en desarrollo y en la base de pruebas independiente.
 
 En 3.2 el middleware central valida sesión, expiración y estado del usuario. La renovación explícita reemplaza el hash mediante una actualización condicional; conserva solo el hash inmediatamente anterior para detectar reutilización y revocar la sesión. No se emplea un refresh token independiente. Las operaciones de revocación están limitadas al usuario autenticado, los POST comprueban Origin y en producción se requieren orígenes HTTPS. `AuthThrottle` mantiene contadores de intentos por hash de correo; la limitación por IP sigue en memoria. La API de seguridad registra eventos sin contraseñas ni tokens. Las rutas de negocio futuras requieren autorización adicional por organización.
 
 En 3.3 `organizationScope` verifica membresía, estado y permiso desde MariaDB para cada ruta de organización. La creación de organización, propietario y auditoría usa una transacción; edición, logo y archivo comprueban la membresía en la operación de escritura. El identificador activo es una preferencia por pestaña, no una prueba de autorización. Las imágenes se limitan y recodifican con Sharp. Eventos, participantes y correo aún no tienen rutas protegidas por este mecanismo y deben integrarlo antes de usarse.
+
+Avance de 3.4: los permisos explícitos se guardan en la membresía y se intersectan con el máximo del rol; un colaborador sin concesiones no recibe permisos implícitos. Las invitaciones guardan solo el hash de un token aleatorio, se aceptan una vez y requieren identidad verificada y correo coincidente. El código local se muestra una vez y la creación se desactiva en producción mientras no exista entrega segura. Los cambios de membresía y la transferencia bloquean la fila de organización y revalidan al actor dentro de la transacción. La transferencia exige contraseña y confirmación; su limitación adicional por IP es en memoria. La administración global de superadministrador aún no existe.
 
 El acceso tradicional usará contraseña hasheada y sesiones revocables. Google y Microsoft se vincularán mediante OAuth 2.0/OIDC, separando autenticación de autorización de correo. La autorización de envío se almacena en `EmailAccount`, vinculada al usuario propietario y a su organización. Los tokens OAuth y la configuración SMTP se cifrarán antes de persistirlos; el navegador nunca los recibe.
 

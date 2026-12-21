@@ -17,6 +17,7 @@ export type Organization = {
   primaryColor: string;
   logo: string | null;
   role: string;
+  permissions?: string[] | null;
 };
 type State = {
   organizations: Organization[];

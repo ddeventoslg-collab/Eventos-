@@ -65,6 +65,9 @@ test("registro e inicio y cierre de sesión reales", async ({ page }) => {
     .getByRole("button", { name: /Organización ficticia Dos · OWNER/ })
     .click();
   await expect(
+    page.getByText("Espacio activo: Organización ficticia Dos."),
+  ).toBeVisible();
+  await expect(
     tab.getByText("Espacio activo: Organización ficticia Uno."),
   ).toBeVisible();
   await page.goto("/app/organizaciones");
