@@ -10,6 +10,7 @@ import { ArrowRight } from "lucide-react";
 import { Brand } from "../ui/Brand";
 import { currentUser } from "./api";
 import { LocalMailboxLink } from "./AccountFlows";
+import { OAuthButtons } from "./OAuth";
 
 export function Protected() {
   const location = useLocation();
@@ -69,8 +70,21 @@ export function RealAuthPage({ mode }: { mode: "login" | "register" }) {
       window.history.replaceState(null, "", window.location.pathname);
   }, [invitation]);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(() => {
+    const result = new URLSearchParams(window.location.search).get("oauth");
+    return result === "cancelado"
+      ? "Acceso con proveedor cancelado."
+      : result === "error"
+        ? "No se pudo iniciar sesión. Si ya tienes cuenta, accede y vincula el proveedor desde tu perfil; para crear una cuenta acepta los consentimientos en Registro."
+        : "";
+  });
   const [success, setSuccess] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  useEffect(() => {
+    const result = new URLSearchParams(window.location.search).get("oauth");
+    if (result) window.history.replaceState(null, "", window.location.pathname);
+  }, []);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
@@ -146,9 +160,17 @@ export function RealAuthPage({ mode }: { mode: "login" | "register" }) {
               ? "Inicia sesión para acceder a tu espacio."
               : "Crea tu cuenta para comenzar."}
           </p>
-          <div className="auth-notice">
-            Google y Microsoft estarán disponibles en una próxima subfase.
-          </div>
+          <OAuthButtons
+            termsAccepted={termsAccepted}
+            privacyAccepted={privacyAccepted}
+            invitation={invitation}
+          />
+          {mode === "register" && (
+            <p>
+              Para registrarte con un proveedor, acepta primero los dos
+              consentimientos.
+            </p>
+          )}
           {message && <p role={success ? "status" : "alert"}>{message}</p>}
           {success && <LocalMailboxLink />}
           {!success && (
@@ -199,12 +221,22 @@ export function RealAuthPage({ mode }: { mode: "login" | "register" }) {
                     />
                   </label>
                   <label className="consent">
-                    <input name="terms" type="checkbox" required /> Acepto los
-                    términos y condiciones.
+                    <input
+                      name="terms"
+                      type="checkbox"
+                      required
+                      onChange={(e) => setTermsAccepted(e.target.checked)}
+                    />{" "}
+                    Acepto los términos y condiciones.
                   </label>
                   <label className="consent">
-                    <input name="privacy" type="checkbox" required /> Acepto el
-                    tratamiento de datos.
+                    <input
+                      name="privacy"
+                      type="checkbox"
+                      required
+                      onChange={(e) => setPrivacyAccepted(e.target.checked)}
+                    />{" "}
+                    Acepto el tratamiento de datos.
                   </label>
                 </>
               )}

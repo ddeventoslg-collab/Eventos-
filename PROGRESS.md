@@ -11,10 +11,16 @@ Fases 1 y 2 implementadas. Fase 3 autorizada y en curso; no está lista para uso
 - 3.3: organizaciones y espacios de trabajo implementados y verificados.
 - 3.4: usuarios, colaboradores, roles y permisos implementados y verificados en entorno local, con las limitaciones señaladas abajo.
 - 3.5: recuperación de contraseña y verificación de correo implementadas para pruebas locales; SMTP real no verificado.
-- 3.6: autenticación con Google y Microsoft, pendiente.
+- 3.6: autenticación con Google y Microsoft implementada de forma preliminar y probada con proveedores simulados; faltan credenciales y pruebas reales con ambos proveedores.
 - 3.7: auditoría de seguridad y pruebas integrales, pendiente.
 
 ## Fase 3 — avance parcial
+
+- 3.6 en curso: acceso OIDC y registro, vinculación explícita y desvinculación con sesión reciente, control del último método y auditoría. Google requiere `email_verified`; Microsoft y los correos Google no autoritativos requieren confirmar el buzón en el mismo navegador antes de crear una cuenta. No se enlazan cuentas por correo ni se solicitan permisos de envío.
+- Los estados OAuth y registros pendientes viven en memoria durante diez minutos; no sobreviven a un reinicio ni funcionan entre varias instancias. No se guardan tokens del proveedor. Microsoft sin claim de correo no puede crear una cuenta nueva mediante este flujo, aunque puede vincularse a una cuenta existente.
+- Las credenciales de Google y Microsoft no estaban configuradas y no se ha ejecutado autenticación real con esos proveedores. Las pruebas simuladas no demuestran interoperabilidad real. No se aplicaron migraciones de base de datos para 3.6.
+- Verificación de 3.6: 26/26 pruebas Vitest en 13 archivos, incluidas integraciones con `eventflow_qr_test` y comprobaciones del protocolo OIDC con un proveedor local simulado; 11/11 pruebas Playwright, incluido el registro y la vinculación con proveedores simulados. `format:check`, `lint`, `typecheck` y `build` aprobaron. No se enviaron correos reales.
+- Continúan pendientes las cuatro alertas altas de Prisma, la prueba de restauración de copias SQL, las renovaciones concurrentes de sesión, la interfaz del propietario para restaurar organizaciones archivadas y la cuenta administrativa local de MariaDB sin contraseña. SMTP real sigue sin probarse.
 
 - 3.5: verificación y reenvío, recuperación y cambio verificado de correo, revocación de sesiones, límites persistentes y auditoría integrados con MariaDB. El buzón local solo está disponible con activación explícita en desarrollo; no se enviaron correos reales. SMTP institucional está preparado pero no verificado, y los reintentos no constituyen una cola duradera.
 - Se guardaron `storage/eventflow_qr_before_35_20261221_193014.sql` y `storage/eventflow_qr_test_before_35_20261221_193014.sql` antes de aplicar `20261221193000_auth_transactional_mail` en ambas bases. Prisma confirmó las siete migraciones aplicadas. La restauración de copias no se ha ensayado.

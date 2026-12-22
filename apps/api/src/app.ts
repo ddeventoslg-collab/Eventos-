@@ -17,6 +17,8 @@ import { platformRouter } from "./modules/platform.js";
 import { accountRecoveryRouter } from "./modules/accountRecovery.js";
 import { createTransactionalMail } from "./services/transactionalMail.js";
 import type { TransactionalMailer } from "./services/transactionalMail.js";
+import { oauthRouter } from "./modules/oauth.js";
+import { createOidcAdapter, type OidcAdapter } from "./services/oidc.js";
 
 export type DatabaseCheck = () => Promise<void>;
 
@@ -24,12 +26,14 @@ export interface CreateAppOptions {
   databaseCheck: DatabaseCheck;
   prisma?: PrismaClient;
   mailer?: TransactionalMailer;
+  oidcAdapter?: OidcAdapter;
 }
 
 export const createApp = ({
   databaseCheck,
   prisma,
   mailer,
+  oidcAdapter,
 }: CreateAppOptions) => {
   const app = express();
 
@@ -85,6 +89,10 @@ export const createApp = ({
     const mail = mailer ?? createTransactionalMail(prisma);
     app.use("/api/auth", authRouter(prisma, mail));
     app.use("/api/auth", accountRecoveryRouter(prisma, mail));
+    app.use(
+      "/api/auth",
+      oauthRouter(prisma, oidcAdapter ?? createOidcAdapter(), mail),
+    );
     app.use(
       "/api/organizations/:organizationId/team",
       teamRouter(prisma, mail),

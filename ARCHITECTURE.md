@@ -6,8 +6,8 @@
 flowchart LR
   Browser[React + Vite] -->|/api mediante proxy| API[Express API]
   API -->|Prisma, mysql| DB[(MariaDB / XAMPP)]
-  API -->|futuro OAuth OIDC| Google[Google / Gmail API]
-  API -->|futuro OAuth OIDC| Microsoft[Microsoft Graph]
+  API -->|OAuth OIDC de identidad| Google[Google]
+  API -->|OAuth OIDC de identidad| Microsoft[Microsoft Entra]
   API -->|alternativa futura| SMTP[SMTP seguro]
 ```
 
@@ -55,6 +55,10 @@ En 3.4 los permisos explícitos se guardan en la membresía y se intersectan con
 La autorización global se guarda en `User.isSuperAdmin`, separada de cualquier membresía y por defecto desactivada. `/api/platform` comprueba sesión, estado y rol directamente en MariaDB en cada solicitud; las rutas globales son una excepción explícita y restringida para la supervisión de la plataforma. Los listados están paginados y no devuelven hashes ni tokens. Los cambios de estado y de configuración generan auditoría; suspender un usuario revoca sus sesiones y está bloqueado para propietarios y superadministradores. La transferencia y la suspensión adquieren bloqueos coordinados sobre el usuario y la organización. `PlatformSetting` controla el registro público. La asignación de superadministrador requiere una operación administrativa fuera de la aplicación.
 
 El acceso tradicional usará contraseña hasheada y sesiones revocables. Google y Microsoft se vincularán mediante OAuth 2.0/OIDC, separando autenticación de autorización de correo. La autorización de envío se almacena en `EmailAccount`, vinculada al usuario propietario y a su organización. Los tokens OAuth y la configuración SMTP se cifrarán antes de persistirlos; el navegador nunca los recibe.
+
+En 3.6 `openid-client` realiza el intercambio de código con PKCE y valida state, nonce, issuer, audience, caducidad y firma del ID token. Para Microsoft se verifica además el tenant y el emisor asociado a la clave. Los identificadores persistidos son el `sub` de Google y la combinación de tenant y `sub` de Microsoft; no se vinculan cuentas por correo. El acceso crea la misma sesión revocable que la autenticación local. Las operaciones de vinculación y desvinculación exigen una sesión de menos de cinco minutos y no se permite retirar el último método disponible.
+
+El estado temporal, PKCE y las confirmaciones de registro se conservan solo en memoria, con caducidad y una cookie HttpOnly vinculada al navegador. Un reinicio interrumpe el flujo y esta implementación no comparte estado entre instancias. Microsoft no se considera autoritativo para el correo; una cuenta nueva debe confirmar el buzón en el mismo navegador. Google debe afirmar `email_verified`; si el correo no es Gmail ni Workspace, también requiere confirmación propia. No se almacenan tokens de acceso ni actualización del proveedor. Las pruebas con proveedores reales siguen pendientes.
 
 En 3.5 los enlaces de verificación y recuperación contienen un token aleatorio en el fragmento de URL; el cliente lo retira de la barra y lo envía por POST. MariaDB conserva únicamente su hash, vencimiento y estado de uso. Las transacciones serializan cambios de usuario, invalidan tokens anteriores y revocan sesiones al restablecer contraseña o confirmar un cambio de correo. Los límites por solicitud y destinatario persisten en `AuthThrottle`. `TransactionalMail` registra metadatos sin contenido; Nodemailer admite un buzón local en memoria y SMTP institucional con TLS. El buzón HTTP exige desarrollo, activación explícita y conexión local. Los reintentos son acotados y ocurren en el proceso, sin cola duradera; SMTP real no está verificado.
 

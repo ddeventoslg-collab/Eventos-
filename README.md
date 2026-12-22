@@ -4,7 +4,7 @@ Plataforma web SaaS multi-organización para crear eventos, recibir inscripcione
 
 La implementación actual incluye la base técnica, la identidad visual, autenticación local y gestión de organizaciones. Los módulos de eventos, correos y certificados siguen pendientes de sus fases autorizadas.
 
-**Fase 3 en curso:** registro, verificación de correo, recuperación de contraseña y gestión de organizaciones y colaboradores están disponibles para pruebas locales. OAuth sigue pendiente. Los envíos SMTP reales no se han verificado; no uses datos reales ni expongas esta versión a internet.
+**Fase 3 en curso:** registro, verificación de correo, recuperación de contraseña y gestión de organizaciones y colaboradores están disponibles para pruebas locales. OAuth está implementado y probado con proveedores simulados; las conexiones reales con Google y Microsoft siguen pendientes de credenciales y verificación. Los envíos SMTP reales no se han verificado; no uses datos reales ni expongas esta versión a internet.
 
 En **Perfil → Seguridad y sesiones** puedes consultar sesiones activas, renovar la actual, revocar una sesión, cerrar las demás o cerrar todas y revisar actividad. La renovación es explícita y cambia el token; reutilizar el token inmediatamente anterior revoca la sesión. Los inicios de sesión están sujetos a límites persistentes por cuenta y por IP en memoria. En producción se requiere HTTPS para los orígenes CORS y la cookie es Secure. La autorización por organización cubre solo las rutas de organizaciones implementadas.
 
@@ -138,35 +138,37 @@ Si 3306 está ocupado, identifica el proceso antes de cambiar puertos. Si MariaD
 
 ## OAuth y cuentas de correo conectadas
 
-Fase 1 solo prepara el modelo y las variables; no hay conexión OAuth activa ni se envían correos.
+El inicio de sesión OAuth solicita exclusivamente `openid`, `profile` y `email`. No se solicitan permisos de envío ni lectura de correo. Los botones permanecen deshabilitados si falta el identificador o secreto de cada proveedor. La implementación se ha probado con proveedores simulados, pero **no se ha verificado con Google ni Microsoft reales**.
 
-**Estado actual:** los callbacks de ejemplo todavía no están implementados. Los pasos siguientes preparan las credenciales para una integración futura; no permiten iniciar sesión hasta que se implemente y pruebe el flujo.
+No se vinculan cuentas por coincidencia de correo. Para vincular o desvincular, inicia sesión y abre **Perfil → Seguridad y sesiones → Proveedores de acceso**; si la sesión tiene más de cinco minutos, vuelve a iniciar sesión. El servidor impide quitar el último método de acceso disponible. El registro nuevo exige aceptar los términos y el tratamiento de datos en la pantalla de registro.
+
+Microsoft no garantiza que su campo de correo demuestre la propiedad del buzón. Para crear una cuenta nueva con Microsoft, y también con una cuenta Google cuyo correo no sea Gmail ni Google Workspace, EventFlow envía un enlace de confirmación que debe abrirse **en el mismo navegador** donde se inició el registro. Hasta esa confirmación no se crea la cuenta. El enlace vence en diez minutos. La prueba local usa el buzón de desarrollo; el SMTP real todavía no se ha probado. Si Microsoft no proporciona correo, no es posible crear una cuenta nueva con ese proveedor; se puede entrar por otro método y vincularlo desde el perfil.
 
 ### Preparación de Google
 
-1. En Google Cloud Console crea o selecciona un proyecto y configura la pantalla de consentimiento en Google Auth Platform con nombre de aplicación, correos de contacto y audiencia apropiada.
-2. Si la audiencia es externa y está en pruebas, agrega las cuentas de prueba autorizadas. No publiques la aplicación para completar esta fase.
-3. En Clientes, crea credenciales OAuth de tipo aplicación web y registra la URI local indicada en `GOOGLE_REDIRECT_URI`. Confirma la URI definitiva cuando exista la implementación del callback.
-4. Copia el Client ID y Client Secret solo a `apps/api/.env`. Para inicio de sesión se prevén `openid`, `email` y `profile`; `gmail.send` es un consentimiento separado para una fase posterior.
-5. Antes de producción, revisa el estado de publicación y la verificación que Google exija para los permisos realmente solicitados.
+1. En [Google Cloud Console](https://console.cloud.google.com/) crea o selecciona el proyecto EventFlow QR.
+2. Abre **Google Auth Platform → Branding**, configura el nombre, correo de soporte y los datos de contacto que solicite la consola.
+3. En **Audience**, selecciona la audiencia apropiada. Si eliges externa y el proyecto está en pruebas, agrega tus propias cuentas en **Test users**; no publiques la aplicación.
+4. En **Data Access**, utiliza solo los alcances de identidad `openid`, `email` y `profile`. No agregues `gmail.send` para este inicio de sesión.
+5. En **Clients**, crea un cliente OAuth de tipo **Web application**. Agrega el origen `http://localhost:5173` y la URI de redirección exacta `http://localhost:3000/api/auth/google/callback`.
+6. Copia el **Client ID** y el **Client Secret** directamente a `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` en `apps/api/.env`; conserva `GOOGLE_REDIRECT_URI=http://localhost:3000/api/auth/google/callback`. No compartas el secreto en el chat ni lo subas a Git.
 
 Fuentes oficiales: [configuración del cliente Google](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) y [OpenID Connect de Google](https://developers.google.com/identity/openid-connect/openid-connect).
 
 ### Preparación de Microsoft
 
-1. En el centro de administración Microsoft Entra, entra a Registros de aplicaciones y crea una aplicación con el tipo de cuentas compatibles con cuentas personales e institucionales, si tu tenant lo permite.
-2. En Autenticación agrega una plataforma Web y registra la URI local indicada en `MICROSOFT_REDIRECT_URI`; confirma la ruta definitiva cuando exista el callback.
-3. En Certificados y secretos crea un secreto de cliente para desarrollo y guárdalo junto al identificador de aplicación exclusivamente en `apps/api/.env`. No lo compartas por chat ni lo guardes en Git.
-4. Para identidad se prevén `openid`, `profile` y `email`. La autorización delegada `Mail.Send` corresponde a un consentimiento posterior y separado. Algunas organizaciones pueden requerir aprobación administrativa.
-5. Antes de producción registra las URI HTTPS definitivas y revisa las políticas y consentimiento aplicables al tenant.
+1. En [Microsoft Entra admin center](https://entra.microsoft.com/), abre **Identity → Applications → App registrations → New registration**.
+2. Pon nombre a la aplicación y selecciona el tipo compatible con **cuentas de cualquier directorio organizativo y cuentas personales de Microsoft**, si tu organización lo permite.
+3. En **Redirect URI**, selecciona **Web** y registra exactamente `http://localhost:3000/api/auth/microsoft/callback`. Si ya creaste la aplicación, usa **Authentication → Add a platform → Web**.
+4. En **Overview**, copia **Application (client) ID** a `MICROSOFT_CLIENT_ID` en `apps/api/.env` y utiliza `MICROSOFT_TENANT_ID=common` para admitir cuentas personales y organizativas.
+5. En **Certificates & secrets → Client secrets**, crea un secreto y copia su **Value** directamente a `MICROSOFT_CLIENT_SECRET` en el archivo local. Guarda el valor cuando se muestre; no lo publiques ni lo compartas por chat.
+6. Conserva `MICROSOFT_REDIRECT_URI=http://localhost:3000/api/auth/microsoft/callback`. Para esta fase solo se solicitan `openid`, `profile` y `email`; no agregues `Mail.Send` ni permisos de lectura. Algunas instituciones exigen consentimiento administrativo.
 
 Fuentes oficiales: [registro de aplicaciones de Microsoft](https://learn.microsoft.com/en-us/graph/auth-register-app-v2) y [flujo de autorización con PKCE](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow).
 
-Para Google, crea un proyecto en Google Cloud Console, configura la pantalla de consentimiento, habilita Gmail API y crea un cliente OAuth de tipo web. Registra `GOOGLE_REDIRECT_URI` (localmente `http://localhost:3000/api/auth/google/callback`). La futura autorización separará el inicio de sesión (OIDC: `openid`, `email`, `profile`) de la autorización explícita de envío (`https://www.googleapis.com/auth/gmail.send`). Para producción, registrar las URI definitivas y completar la verificación requerida por Google antes de solicitar el alcance sensible de Gmail.
+Abre el archivo local con `notepad apps/api/.env`, modifica o agrega las variables indicadas y guárdalo. Reinicia únicamente los servidores de desarrollo de EventFlow para cargar los cambios; no reinicies MariaDB. Para probar la confirmación sin enviar correos reales, activa el buzón local como se indica en la sección de comprobación anterior. En producción las URI deben usar HTTPS y el host del callback debe coincidir con el de `PUBLIC_APP_URL`.
 
-Para Microsoft, registra una aplicación web en Microsoft Entra ID, agrega `MICROSOFT_REDIRECT_URI` (localmente `http://localhost:3000/api/auth/microsoft/callback`) y configura permisos delegados `openid`, `profile`, `email`, `offline_access` y `Mail.Send`. Según el tenant, un administrador puede tener que conceder consentimiento. No solicitar `Mail.Read`, `Mail.ReadWrite` ni permisos de eliminación.
-
-Guarda `GOOGLE_CLIENT_SECRET` y `MICROSOFT_CLIENT_SECRET` solo en el backend. La aplicación futura cifrará los tokens de cuentas conectadas, usará PKCE/state/nonce, no los expondrá al navegador y pausará envíos si el proveedor exige reconexión. SMTP permanecerá como alternativa segura; nunca se solicitará la contraseña personal de Gmail o Microsoft.
+La futura autorización de envío será independiente del inicio de sesión y solicitará únicamente `gmail.send` o `Mail.Send` delegado cuando corresponda. Los certificados, QR y comunicaciones de eventos deberán usar la cuenta autorizada del organizador responsable de la misma organización. El envío real de eventos, la renovación y el cifrado de credenciales de correo no están implementados. Nunca se solicitará acceso para leer, modificar o eliminar correos personales.
 
 ## Problemas frecuentes
 

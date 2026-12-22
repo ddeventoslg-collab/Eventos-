@@ -11,6 +11,7 @@ import { OrganizationForm } from "./organizations/OrganizationPage";
 import { TeamRoute, AcceptInvitation } from "./organizations/TeamPage";
 import { PlatformPage } from "./pages/PlatformPage";
 import { AccountFlows, LocalMailbox } from "./auth/AccountFlows";
+import { OAuthCompletion, OAuthWaiting } from "./auth/OAuthCompletion";
 
 export function App() {
   return (
@@ -43,6 +44,8 @@ export function App() {
             element={<AccountFlows mode="reset" />}
           />
           <Route path="/buzon-local" element={<LocalMailbox />} />
+          <Route path="/confirmar-registro" element={<OAuthWaiting />} />
+          <Route path="/completar-registro" element={<OAuthCompletion />} />
           <Route element={<Protected />}>
             <Route
               element={

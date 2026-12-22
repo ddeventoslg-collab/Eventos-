@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { OAuthManagement } from "../auth/OAuth";
 
 type Session = {
   id: string;
@@ -125,6 +126,7 @@ export function SecurityPage() {
         <p role="status">Cargando sesiones...</p>
       ) : (
         <>
+          <OAuthManagement />
           {profile && (
             <section className="card security-card">
               <h2>Correo electrónico</h2>

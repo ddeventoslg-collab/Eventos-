@@ -29,6 +29,24 @@ const envSchema = z.object({
     .max(1440)
     .default(60),
   RESET_TOKEN_MINUTES: z.coerce.number().int().min(5).max(1440).default(30),
+  GOOGLE_CLIENT_ID: z.string().default(""),
+  GOOGLE_CLIENT_SECRET: z.string().default(""),
+  GOOGLE_REDIRECT_URI: z
+    .string()
+    .url()
+    .default("http://localhost:3000/api/auth/google/callback"),
+  MICROSOFT_CLIENT_ID: z.string().default(""),
+  MICROSOFT_CLIENT_SECRET: z.string().default(""),
+  MICROSOFT_TENANT_ID: z
+    .string()
+    .regex(
+      /^(common|organizations|consumers|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/,
+    )
+    .default("common"),
+  MICROSOFT_REDIRECT_URI: z
+    .string()
+    .url()
+    .default("http://localhost:3000/api/auth/microsoft/callback"),
   DATABASE_URL: z
     .string()
     .min(1)
@@ -84,6 +102,39 @@ if (
     .includes(parsed.data.PUBLIC_APP_URL)
 )
   throw new Error("PUBLIC_APP_URL debe ser un origen autorizado.");
+
+for (const [provider, configured, value] of [
+  [
+    "google",
+    Boolean(parsed.data.GOOGLE_CLIENT_ID && parsed.data.GOOGLE_CLIENT_SECRET),
+    parsed.data.GOOGLE_REDIRECT_URI,
+  ],
+  [
+    "microsoft",
+    Boolean(
+      parsed.data.MICROSOFT_CLIENT_ID && parsed.data.MICROSOFT_CLIENT_SECRET,
+    ),
+    parsed.data.MICROSOFT_REDIRECT_URI,
+  ],
+] as const) {
+  if (!configured) continue;
+  const uri = new URL(value);
+  if (
+    uri.pathname !== `/api/auth/${provider}/callback` ||
+    uri.search ||
+    uri.hash ||
+    uri.username ||
+    uri.password ||
+    uri.hostname !== new URL(parsed.data.PUBLIC_APP_URL).hostname ||
+    (uri.protocol !== "https:" &&
+      !(
+        parsed.data.NODE_ENV !== "production" &&
+        uri.protocol === "http:" &&
+        ["localhost", "127.0.0.1"].includes(uri.hostname)
+      ))
+  )
+    throw new Error(`URI de retorno ${provider} inválida.`);
+}
 
 export const env = parsed.data;
 export const allowedOrigins = env.CORS_ORIGIN.split(",").map((origin) =>
