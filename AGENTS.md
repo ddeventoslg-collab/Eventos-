@@ -13,7 +13,7 @@
 - No usar `root` de MariaDB como usuario permanente de la aplicación. Las credenciales locales viven solo en archivos `.env` ignorados.
 - Aplicar validación de entrada en cliente y servidor, autorización por rol, aislamiento multi-tenant, rate limiting, Helmet, CORS restringido y errores sin detalles sensibles.
 - Las contraseñas se almacenarán con bcrypt; los tokens de sesión se revocarán y los tokens OAuth/SMTP se cifrarán en el backend. No registrar tokens.
-- OAuth usará state, nonce y PKCE. Google se limitará a OIDC y `gmail.send`; Microsoft a OIDC, `offline_access` y `Mail.Send`. Nunca pedir acceso a lectura de buzones.
+- Los únicos métodos de autenticación son correo y contraseña y Google OIDC con state, nonce y PKCE. La futura autorización de envío es independiente: Google usará `gmail.send` y Microsoft, si se implementa para correo, `offline_access` y `Mail.Send`. Nunca pedir acceso a lectura de buzones.
 - Los envíos automáticos solo usarán una cuenta autorizada de la misma organización; si se revoca, la cola se pausa.
 
 ## Calidad y forma de trabajo

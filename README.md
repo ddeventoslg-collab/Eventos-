@@ -4,7 +4,7 @@ Plataforma web SaaS multi-organización para crear eventos, recibir inscripcione
 
 La implementación actual incluye la base técnica, la identidad visual, autenticación local y gestión de organizaciones. Los módulos de eventos, correos y certificados siguen pendientes de sus fases autorizadas.
 
-**Fase 3 en curso:** registro, verificación de correo, recuperación de contraseña y gestión de organizaciones y colaboradores están disponibles para pruebas locales. La vinculación y el acceso a una cuenta existente con Google real fueron confirmados por el usuario y comprobados en MariaDB. Microsoft se ha probado con un proveedor simulado, pero la conexión real sigue pendiente. Los envíos SMTP reales no se han verificado; no uses datos reales ni expongas esta versión a internet.
+**Fase 3 en curso:** registro, verificación de correo, recuperación de contraseña y gestión de organizaciones y colaboradores están disponibles para pruebas locales. La subfase 3.6 está cerrada con el alcance actualizado: los métodos de acceso son correo y contraseña o Google. Los envíos SMTP reales no se han verificado; no uses datos reales ni expongas esta versión a internet.
 
 En **Perfil → Seguridad y sesiones** puedes consultar sesiones activas, renovar la actual, revocar una sesión, cerrar las demás o cerrar todas y revisar actividad. La renovación es explícita y cambia el token; reutilizar el token inmediatamente anterior revoca la sesión. Los inicios de sesión están sujetos a límites persistentes por cuenta y por IP en memoria. En producción se requiere HTTPS para los orígenes CORS y la cookie es Secure. La autorización por organización cubre solo las rutas de organizaciones implementadas.
 
@@ -138,13 +138,13 @@ Si 3306 está ocupado, identifica el proceso antes de cambiar puertos. Si MariaD
 
 ## OAuth y cuentas de correo conectadas
 
-El inicio de sesión OAuth solicita exclusivamente `openid`, `profile` y `email`. No se solicitan permisos de envío ni lectura de correo. Los botones permanecen deshabilitados si falta el identificador o secreto de cada proveedor. Se verificaron con Google real la vinculación explícita y el acceso posterior a una cuenta existente; el registro nuevo con Google y la conexión real con Microsoft siguen pendientes de verificación.
+El inicio de sesión con Google solicita exclusivamente `openid`, `profile` y `email`. No se solicitan permisos de envío ni lectura de correo. El botón permanece deshabilitado si falta el identificador o secreto. La vinculación explícita y el acceso posterior a una cuenta existente se verificaron con Google real; el registro nuevo se verificó con un proveedor simulado.
 
 No se vinculan cuentas por coincidencia de correo. Para vincular o desvincular, inicia sesión y abre **Perfil → Seguridad y sesiones → Proveedores de acceso**; si la sesión tiene más de cinco minutos, vuelve a iniciar sesión. El servidor impide quitar el último método de acceso disponible. El registro nuevo exige aceptar los términos y el tratamiento de datos en la pantalla de registro.
 
 Si ya tienes una cuenta con contraseña, **Continuar con Google** no la vincula: primero accede con tu contraseña y pulsa **Vincular Google** en esa sección del perfil. Una vez vinculada, cierra sesión y podrás utilizar Google para acceder a la misma cuenta. La verificación del correo local sigue siendo necesaria para las operaciones que la exigen.
 
-Microsoft no garantiza que su campo de correo demuestre la propiedad del buzón. Para crear una cuenta nueva con Microsoft, y también con una cuenta Google cuyo correo no sea Gmail ni Google Workspace, EventFlow envía un enlace de confirmación que debe abrirse **en el mismo navegador** donde se inició el registro. Hasta esa confirmación no se crea la cuenta. El enlace vence en diez minutos. La prueba local usa el buzón de desarrollo; el SMTP real todavía no se ha probado. Si Microsoft no proporciona correo, no es posible crear una cuenta nueva con ese proveedor; se puede entrar por otro método y vincularlo desde el perfil.
+Para crear una cuenta con Google cuyo correo no sea Gmail ni Google Workspace, EventFlow envía un enlace de confirmación que debe abrirse **en el mismo navegador** donde se inició el registro. Hasta esa confirmación no se crea la cuenta. El enlace vence en diez minutos. La prueba local usa el buzón de desarrollo; el SMTP real todavía no se ha probado.
 
 ### Preparación de Google
 
@@ -159,20 +159,7 @@ Si Google rechaza la configuración del cliente, revisa que el identificador y e
 
 Fuentes oficiales: [configuración del cliente Google](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) y [OpenID Connect de Google](https://developers.google.com/identity/openid-connect/openid-connect).
 
-### Preparación de Microsoft
-
-1. En [Microsoft Entra admin center](https://entra.microsoft.com/), abre **Identity → Applications → App registrations → New registration**.
-2. Pon nombre a la aplicación y selecciona el tipo compatible con **cuentas de cualquier directorio organizativo y cuentas personales de Microsoft**, si tu organización lo permite.
-3. En **Redirect URI**, selecciona **Web** y registra exactamente `http://localhost:3000/api/auth/microsoft/callback`. Si ya creaste la aplicación, usa **Authentication → Add a platform → Web**.
-4. En **Overview**, copia **Application (client) ID** a `MICROSOFT_CLIENT_ID` en `apps/api/.env` y utiliza `MICROSOFT_TENANT_ID=common` para admitir cuentas personales y organizativas.
-5. En **Certificates & secrets → Client secrets**, crea un secreto y copia su **Value** directamente a `MICROSOFT_CLIENT_SECRET` en el archivo local. Guarda el valor cuando se muestre; no lo publiques ni lo compartas por chat.
-6. Conserva `MICROSOFT_REDIRECT_URI=http://localhost:3000/api/auth/microsoft/callback`. Para esta fase solo se solicitan `openid`, `profile` y `email`; no agregues `Mail.Send` ni permisos de lectura. Algunas instituciones exigen consentimiento administrativo.
-
-Elige **Web**, no SPA: el callback pertenece al backend. Usa el **Value** del secreto, no su identificador; Microsoft solo lo muestra al crearlo. El flujo usa el endpoint v2.0 y no requiere agregar `User.Read` para obtener un ID token. No habilites implicit grant ni agregues permisos de Graph para esta prueba de identidad.
-
-Fuentes oficiales: [registro de aplicaciones de Microsoft](https://learn.microsoft.com/en-us/graph/auth-register-app-v2) y [flujo de autorización con PKCE](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow).
-
-Abre el archivo local con `notepad apps/api/.env`, modifica o agrega las variables indicadas y guárdalo. Reinicia únicamente los servidores de desarrollo de EventFlow para cargar los cambios; no reinicies MariaDB. Para probar la confirmación sin enviar correos reales, activa el buzón local como se indica en la sección de comprobación anterior. En producción las URI deben usar HTTPS y el host del callback debe coincidir con el de `PUBLIC_APP_URL`.
+Abre el archivo local con `notepad apps/api/.env`, modifica o agrega las variables de Google y guárdalo. Reinicia únicamente los servidores de desarrollo de EventFlow para cargar los cambios; no reinicies MariaDB. Para probar la confirmación sin enviar correos reales, activa el buzón local como se indica en la sección de comprobación anterior. En producción las URI deben usar HTTPS y el host del callback debe coincidir con el de `PUBLIC_APP_URL`.
 
 La futura autorización de envío será independiente del inicio de sesión y solicitará únicamente `gmail.send` o `Mail.Send` delegado cuando corresponda. Los certificados, QR y comunicaciones de eventos deberán usar la cuenta autorizada del organizador responsable de la misma organización. El envío real de eventos, la renovación y el cifrado de credenciales de correo no están implementados. Nunca se solicitará acceso para leer, modificar o eliminar correos personales.
 

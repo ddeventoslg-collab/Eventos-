@@ -61,20 +61,25 @@ export function SecurityPage() {
   }, [load]);
   async function action(path: string, body?: object) {
     try {
-      const response = await fetch(`/api/auth/${path}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body ?? {}),
-      });
-      if (
-        response.status === 401 ||
-        (path === "sessions/revoke-all" && response.ok)
-      ) {
-        navigate("/iniciar-sesion", { replace: true });
-        return;
-      }
-      if (!response.ok) throw new Error();
-      await load();
+      const perform = async () => {
+        const response = await fetch(`/api/auth/${path}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body ?? {}),
+        });
+        if (
+          response.status === 401 ||
+          (path === "sessions/revoke-all" && response.ok)
+        ) {
+          navigate("/iniciar-sesion", { replace: true });
+          return;
+        }
+        if (!response.ok) throw new Error();
+        await load();
+      };
+      if (path === "renew" && navigator.locks)
+        await navigator.locks.request("eventflow-session-renewal", perform);
+      else await perform();
     } catch {
       setError("No se pudo completar la operación.");
     }

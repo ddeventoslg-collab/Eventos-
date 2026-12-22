@@ -3,10 +3,7 @@ import { generateKeyPairSync } from "node:crypto";
 import jwt from "jsonwebtoken";
 import * as oidc from "openid-client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  isGoogleAuthoritativeEmail,
-  validateMicrosoftKeyScope,
-} from "../src/services/oidc.js";
+import { isGoogleAuthoritativeEmail } from "../src/services/oidc.js";
 import { oauthFailureCategory } from "../src/services/oauthDiagnostics.js";
 
 describe("validaciones OIDC con proveedor local simulado", () => {
@@ -144,45 +141,6 @@ describe("validaciones OIDC con proveedor local simulado", () => {
       exchange("bad-pkce", state, nonce, "x".repeat(64)),
     ).rejects.toThrow();
   }, 30000);
-  it("rechaza emisores y claves Microsoft fuera del tenant", () => {
-    const tenant = "11111111-2222-3333-4444-555555555555";
-    const issuer = `https://login.microsoftonline.com/${tenant}/v2.0`;
-    const keys = {
-      keys: [
-        {
-          kid: "clave",
-          issuer: "https://login.microsoftonline.com/{tenantid}/v2.0",
-        },
-      ],
-    };
-    expect(validateMicrosoftKeyScope(tenant, issuer, "clave", keys)).toBe(
-      tenant,
-    );
-    expect(() =>
-      validateMicrosoftKeyScope("inválido", issuer, "clave", keys),
-    ).toThrow();
-    expect(() =>
-      validateMicrosoftKeyScope(
-        tenant,
-        "https://otro.example.test",
-        "clave",
-        keys,
-      ),
-    ).toThrow();
-    expect(() =>
-      validateMicrosoftKeyScope(tenant, issuer, "otra", keys),
-    ).toThrow();
-    expect(() =>
-      validateMicrosoftKeyScope(tenant, issuer, "clave", {
-        keys: [{ kid: "clave", issuer: "https://otro.example.test" }],
-      }),
-    ).toThrow();
-    expect(() =>
-      validateMicrosoftKeyScope(tenant, issuer, "clave", {
-        keys: [keys.keys[0], keys.keys[0]],
-      }),
-    ).toThrow();
-  });
   it("clasifica el rechazo del cliente sin propagar la respuesta del proveedor", async () => {
     try {
       await exchange("invalid-client");

@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 import { createApp } from "../../api/src/app";
 import type { OidcAdapter } from "../../api/src/services/oidc";
 
-test("registro y vinculación desde Chrome con proveedores simulados", async ({
+test("registro Google y confirmación de correo no autoritativo desde Chrome", async ({
   page,
 }) => {
   test.setTimeout(60000);
@@ -17,7 +17,8 @@ test("registro y vinculación desde Chrome con proveedores simulados", async ({
     throw new Error("Base de pruebas no autorizada.");
   const prisma = new PrismaClient({ datasources: { db: { url: url! } } });
   const email = `oauth-browser-${randomUUID()}@example.test`;
-  const msEmail = `ms-browser-${randomUUID()}@example.test`;
+  const externalEmail = `externo-browser-${randomUUID()}@example.test`;
+  let external = false;
   let base = "";
   const adapter: OidcAdapter = {
     configured: () => true,
@@ -26,21 +27,19 @@ test("registro y vinculación desde Chrome con proveedores simulados", async ({
     },
     async exchange(provider) {
       return {
-        subject: `${provider}-${provider === "microsoft" ? msEmail : email}`,
-        email: provider === "microsoft" ? msEmail : email,
-        emailVerified: provider === "google",
-        emailAuthoritative: provider === "google",
+        subject: `${provider}-${external ? externalEmail : email}`,
+        email: external ? externalEmail : email,
+        emailVerified: true,
+        emailAuthoritative: !external,
         name: "Persona ficticia",
       };
     },
   };
   const wrapper = express();
   wrapper.get("/mock-provider", (req, res) => {
-    const provider =
-      req.query.provider === "microsoft" ? "microsoft" : "google";
     const state = typeof req.query.state === "string" ? req.query.state : "";
     res.redirect(
-      `/api/auth/${provider}/callback?state=${encodeURIComponent(state)}&code=simulado`,
+      `/api/auth/google/callback?state=${encodeURIComponent(state)}&code=simulado`,
     );
   });
   wrapper.use(
@@ -58,9 +57,7 @@ test("registro y vinculación desde Chrome con proveedores simulados", async ({
     for (const path of [
       "oauth/providers",
       "google/start",
-      "microsoft/link",
-      "microsoft/unlink",
-      "microsoft/start",
+      "google/unlink",
       "oauth/complete",
     ]) {
       await page.route(`**/api/auth/${path}`, (route) =>
@@ -76,42 +73,42 @@ test("registro y vinculación desde Chrome con proveedores simulados", async ({
     expect(user.emailVerifiedAt).not.toBeNull();
     expect(user.isSuperAdmin).toBe(false);
     await page.goto("/app/perfil");
-    await page.getByRole("button", { name: "Vincular Microsoft" }).click();
-    await expect(page.getByText("Proveedor vinculado.")).toBeVisible();
-    await expect(page.getByText("Microsoft · Vinculado (1)")).toBeVisible();
     page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("button", { name: "Desvincular Microsoft" }).click();
-    await expect(page.getByText("Proveedor desvinculado.")).toBeVisible();
+    await page.getByRole("button", { name: "Desvincular Google" }).click();
+    await expect(
+      page.getByText("No puedes retirar el último método de acceso."),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Menú de perfil" }).click();
     await page.getByRole("button", { name: "Cerrar sesión" }).click();
+    external = true;
     await page.route("**/api/dev/mailbox", (route) =>
       route.continue({ url: `${base}/api/dev/mailbox` }),
     );
     await page.goto("/registro");
     await page.getByLabel("Acepto los términos y condiciones.").check();
     await page.getByLabel("Acepto el tratamiento de datos.").check();
-    await page.getByRole("button", { name: "Continuar con Microsoft" }).click();
+    await page.getByRole("button", { name: "Continuar con Google" }).click();
     await expect(page).toHaveURL(/confirmar-registro/);
     expect(
-      await prisma.user.findUnique({ where: { email: msEmail } }),
+      await prisma.user.findUnique({ where: { email: externalEmail } }),
     ).toBeNull();
     await page
       .getByRole("link", { name: "Abrir buzón local de pruebas" })
       .click();
     const mail = page
       .locator("section")
-      .filter({ hasText: msEmail })
+      .filter({ hasText: externalEmail })
       .filter({ hasText: "Verifica tu correo" })
       .first();
     await mail.getByRole("link", { name: "Abrir enlace de prueba" }).click();
     await page.getByRole("button", { name: "Confirmar registro" }).click();
     await expect(page).toHaveURL(/organizaciones\/nueva/);
-    const msUser = await prisma.user.findUniqueOrThrow({
-      where: { email: msEmail },
+    const externalUser = await prisma.user.findUniqueOrThrow({
+      where: { email: externalEmail },
       include: { identities: true },
     });
-    expect(msUser.emailVerifiedAt).not.toBeNull();
-    expect(msUser.identities[0]?.provider).toBe("MICROSOFT");
+    expect(externalUser.emailVerifiedAt).not.toBeNull();
+    expect(externalUser.identities[0]?.provider).toBe("GOOGLE");
   } finally {
     if (server)
       await new Promise<void>((resolve, reject) =>

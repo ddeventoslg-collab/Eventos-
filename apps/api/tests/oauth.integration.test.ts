@@ -35,12 +35,7 @@ describe.skipIf(!prisma)("OAuth con proveedores simulados y MariaDB", () => {
           !attempt.nonce ||
           !attempt.verifier ||
           callback.pathname !== `/api/auth/${provider}/callback` ||
-          callback.origin !==
-            new URL(
-              provider === "google"
-                ? env.GOOGLE_REDIRECT_URI
-                : env.MICROSOFT_REDIRECT_URI,
-            ).origin
+          callback.origin !== new URL(env.GOOGLE_REDIRECT_URI).origin
         )
           throw new Error("INVALID");
         const code = callback.searchParams.get("code") || "";
@@ -64,7 +59,7 @@ describe.skipIf(!prisma)("OAuth con proveedores simulados y MariaDB", () => {
     const subject = `subject-${randomUUID()}`;
     const begin = async (
       who: typeof agent,
-      provider: "google" | "microsoft",
+      provider: "google",
       link = false,
       consent = true,
     ) => {
@@ -106,6 +101,14 @@ describe.skipIf(!prisma)("OAuth con proveedores simulados y MariaDB", () => {
     const user = await prisma!.user.findUniqueOrThrow({ where: { email } });
     expect(user.isSuperAdmin).toBe(false);
     expect(user.emailVerifiedAt).not.toBeNull();
+    // Una identidad heredada no se borra ni cuenta como método de acceso activo.
+    await prisma!.authIdentity.create({
+      data: {
+        userId: user.id,
+        provider: "MICROSOFT",
+        providerAccountId: `heredado-${randomUUID()}`,
+      },
+    });
     expect(
       await prisma!.organizationMember.count({ where: { userId: user.id } }),
     ).toBe(0);
@@ -155,14 +158,14 @@ describe.skipIf(!prisma)("OAuth con proveedores simulados y MariaDB", () => {
     );
     expect(await prisma!.user.count({ where: { email } })).toBe(1);
     responses.set("wrong", {
-      subject: `ms-${randomUUID()}`,
+      subject: `externo-${randomUUID()}`,
       email,
-      emailVerified: false,
+      emailVerified: true,
       emailAuthoritative: false,
       name: null,
     });
-    const wrongState = await begin(attacker, "microsoft");
-    const wrong = await finish(attacker, "microsoft", wrongState, "wrong");
+    const wrongState = await begin(attacker, "google");
+    const wrong = await finish(attacker, "google", wrongState, "wrong");
     expect(wrong.headers.location).toContain("confirmar-registro");
     const wrongLink = mail
       .localMessages()
@@ -180,22 +183,26 @@ describe.skipIf(!prisma)("OAuth con proveedores simulados y MariaDB", () => {
     ).toBe(400);
     expect(
       await prisma!.authIdentity.count({
-        where: { userId: user.id, provider: "MICROSOFT" },
+        where: {
+          userId: user.id,
+          provider: "GOOGLE",
+          providerAccountId: responses.get("wrong")!.subject,
+        },
       }),
     ).toBe(0);
-    const stateLink = await begin(agent, "microsoft", true);
+    const stateLink = await begin(agent, "google", true);
     responses.set("link", {
-      subject: `ms-${randomUUID()}`,
+      subject,
       email,
-      emailVerified: false,
-      emailAuthoritative: false,
+      emailVerified: true,
+      emailAuthoritative: true,
       name: null,
     });
-    const linked = await finish(agent, "microsoft", stateLink, "link");
+    const linked = await finish(agent, "google", stateLink, "link");
     expect(linked.headers.location).toContain("oauth=vinculado");
     expect(
       (await agent.get("/api/auth/oauth/identities")).body.identities,
-    ).toHaveLength(2);
+    ).toHaveLength(1);
     expect(
       (
         await agent
@@ -203,15 +210,12 @@ describe.skipIf(!prisma)("OAuth con proveedores simulados y MariaDB", () => {
           .set("Origin", origin)
           .send({})
       ).status,
-    ).toBe(204);
-    expect(
-      (
-        await agent
-          .post("/api/auth/microsoft/unlink")
-          .set("Origin", origin)
-          .send({})
-      ).status,
     ).toBe(409);
+    expect(
+      await prisma!.authIdentity.count({
+        where: { userId: user.id, provider: "MICROSOFT" },
+      }),
+    ).toBe(1);
     const session = await prisma!.session.findFirstOrThrow({
       where: { userId: user.id, revokedAt: null },
     });
@@ -227,16 +231,16 @@ describe.skipIf(!prisma)("OAuth con proveedores simulados y MariaDB", () => {
       where: { id: user.id },
       data: { isActive: false },
     });
-    const suspended = await begin(attacker, "microsoft", false, false);
+    const suspended = await begin(attacker, "google", false, false);
     responses.set("suspended", {
       subject: responses.get("link")!.subject,
       email,
-      emailVerified: false,
-      emailAuthoritative: false,
+      emailVerified: true,
+      emailAuthoritative: true,
       name: null,
     });
     expect(
-      (await finish(attacker, "microsoft", suspended, "suspended")).headers
+      (await finish(attacker, "google", suspended, "suspended")).headers
         .location,
     ).toContain("oauth=error");
     await prisma!.user.update({
@@ -283,14 +287,10 @@ describe.skipIf(!prisma)("OAuth con proveedores simulados y MariaDB", () => {
       select: { action: true },
     });
     expect(actions.map((item) => item.action)).toEqual(
-      expect.arrayContaining([
-        "auth.oauth_login",
-        "auth.oauth_linked",
-        "auth.oauth_unlinked",
-      ]),
+      expect.arrayContaining(["auth.oauth_login", "auth.oauth_linked"]),
     );
   }, 45000);
-  it("vincula una cuenta tradicional sin alterar sus organizaciones y mantiene sin verificar el correo Microsoft", async () => {
+  it("vincula una cuenta tradicional y confirma un correo Google no autoritativo", async () => {
     const identities = new Map<string, OidcIdentity>();
     const adapter: OidcAdapter = {
       configured: () => true,
@@ -466,34 +466,34 @@ describe.skipIf(!prisma)("OAuth con proveedores simulados y MariaDB", () => {
           .send({})
       ).status,
     ).toBe(204);
-    const msEmail = `ms-${randomUUID()}@example.test`;
-    identities.set("ms-new", {
-      subject: `tenant:${randomUUID()}`,
-      email: msEmail,
-      emailVerified: false,
+    const thirdEmail = `externo-${randomUUID()}@example.test`;
+    identities.set("third-party", {
+      subject: `externo:${randomUUID()}`,
+      email: thirdEmail,
+      emailVerified: true,
       emailAuthoritative: false,
-      name: "Cuenta Microsoft ficticia",
+      name: "Cuenta Google ficticia",
     });
-    const msStart = await outsider
-      .post("/api/auth/microsoft/start")
+    const thirdStart = await outsider
+      .post("/api/auth/google/start")
       .set("Origin", origin)
       .send({ termsAccepted: true, privacyAccepted: true });
-    const msState = new URL(msStart.body.url).searchParams.get("state");
+    const thirdState = new URL(thirdStart.body.url).searchParams.get("state");
     expect(
       (
         await outsider
-          .get("/api/auth/microsoft/callback")
-          .query({ state: msState, code: "ms-new" })
+          .get("/api/auth/google/callback")
+          .query({ state: thirdState, code: "third-party" })
       ).headers.location,
     ).toContain("confirmar-registro");
     expect(
-      await prisma!.user.findUnique({ where: { email: msEmail } }),
+      await prisma!.user.findUnique({ where: { email: thirdEmail } }),
     ).toBeNull();
     const invitation = await owner
       .post(`/api/organizations/${org.body.organization.id}/team/invitations`)
       .set("Origin", origin)
       .send({
-        email: msEmail,
+        email: thirdEmail,
         role: "COLLABORATOR",
         permissions: ["organization:read"],
       });
@@ -506,19 +506,19 @@ describe.skipIf(!prisma)("OAuth con proveedores simulados y MariaDB", () => {
           .send({ token: invitation.body.token })
       ).status,
     ).toBe(401);
-    const msLink = mail
+    const thirdLink = mail
       .localMessages()
       .find(
-        (item) => item.to === msEmail && item.subject.includes("Verifica"),
+        (item) => item.to === thirdEmail && item.subject.includes("Verifica"),
       )?.link;
-    expect(msLink).toBeTruthy();
-    const msToken = new URL(msLink!).hash.slice(1);
+    expect(thirdLink).toBeTruthy();
+    const thirdToken = new URL(thirdLink!).hash.slice(1);
     expect(
       (
         await owner
           .post("/api/auth/oauth/complete")
           .set("Origin", origin)
-          .send({ token: msToken })
+          .send({ token: thirdToken })
       ).status,
     ).toBe(400);
     expect(
@@ -526,7 +526,7 @@ describe.skipIf(!prisma)("OAuth con proveedores simulados y MariaDB", () => {
         await outsider
           .post("/api/auth/oauth/complete")
           .set("Origin", origin)
-          .send({ token: msToken })
+          .send({ token: thirdToken })
       ).status,
     ).toBe(200);
     expect(
@@ -534,13 +534,15 @@ describe.skipIf(!prisma)("OAuth con proveedores simulados y MariaDB", () => {
         await outsider
           .post("/api/auth/oauth/complete")
           .set("Origin", origin)
-          .send({ token: msToken })
+          .send({ token: thirdToken })
       ).status,
     ).toBe(400);
-    const msUser = await prisma!.user.findUniqueOrThrow({
-      where: { email: msEmail },
+    const thirdUser = await prisma!.user.findUniqueOrThrow({
+      where: { email: thirdEmail },
+      include: { identities: true },
     });
-    expect(msUser.emailVerifiedAt).not.toBeNull();
+    expect(thirdUser.emailVerifiedAt).not.toBeNull();
+    expect(thirdUser.identities[0]?.provider).toBe("GOOGLE");
     expect(
       (
         await outsider
@@ -549,47 +551,5 @@ describe.skipIf(!prisma)("OAuth con proveedores simulados y MariaDB", () => {
           .send({ token: invitation.body.token })
       ).status,
     ).toBe(204);
-    const thirdParty = request.agent(app);
-    const thirdEmail = `google-externo-${randomUUID()}@example.test`;
-    identities.set("third-party", {
-      subject: `externo-${randomUUID()}`,
-      email: thirdEmail,
-      emailVerified: true,
-      emailAuthoritative: false,
-      name: null,
-    });
-    const thirdStart = await thirdParty
-      .post("/api/auth/google/start")
-      .set("Origin", origin)
-      .send({ termsAccepted: true, privacyAccepted: true });
-    const thirdState = new URL(thirdStart.body.url).searchParams.get("state");
-    expect(
-      (
-        await thirdParty
-          .get("/api/auth/google/callback")
-          .query({ state: thirdState, code: "third-party" })
-      ).headers.location,
-    ).toContain("confirmar-registro");
-    expect(
-      await prisma!.user.findUnique({ where: { email: thirdEmail } }),
-    ).toBeNull();
-    const thirdLink = mail
-      .localMessages()
-      .find((item) => item.to === thirdEmail)?.link;
-    expect(thirdLink).toBeTruthy();
-    expect(
-      (
-        await thirdParty
-          .post("/api/auth/oauth/complete")
-          .set("Origin", origin)
-          .send({ token: new URL(thirdLink!).hash.slice(1) })
-      ).status,
-    ).toBe(200);
-    const thirdUser = await prisma!.user.findUniqueOrThrow({
-      where: { email: thirdEmail },
-      include: { identities: true },
-    });
-    expect(thirdUser.emailVerifiedAt).not.toBeNull();
-    expect(thirdUser.identities[0]?.provider).toBe("GOOGLE");
   }, 30000);
 });

@@ -1,11 +1,18 @@
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
+  await page.route("**/api/organizations/archived", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ organizations: [] }),
+    }),
+  );
   await page.route("**/api/auth/oauth/providers", (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ google: false, microsoft: false }),
+      body: JSON.stringify({ google: false }),
     }),
   );
   await page.route("**/api/auth/oauth/identities", (route) =>
@@ -103,6 +110,18 @@ const routes = [
   "/app/perfil",
   "/ruta-inexistente",
 ];
+
+test("solo muestra Google como proveedor de autenticación", async ({
+  page,
+}) => {
+  for (const path of ["/iniciar-sesion", "/registro", "/app/perfil"]) {
+    await page.goto(path);
+    await expect(page.getByRole("button", { name: /Microsoft/i })).toHaveCount(
+      0,
+    );
+    await expect(page.getByRole("button", { name: /Google/i })).toHaveCount(1);
+  }
+});
 
 test("informa de un error de configuración OAuth al acceder o vincular", async ({
   page,

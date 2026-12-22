@@ -69,6 +69,32 @@ const fields = z.object({
     .default("#385de4"),
 });
 
+const organizationStateActions = [
+  "organization.archived",
+  "organization.restored",
+  "platform.organization_suspended",
+  "platform.organization_reactivated",
+];
+
+async function lastChangeWasOwnerArchive(
+  db: PrismaClient | Prisma.TransactionClient,
+  organizationId: string,
+): Promise<boolean> {
+  const events = await db.auditLog.findMany({
+    where: { organizationId, action: { in: organizationStateActions } },
+    select: { action: true, createdAt: true },
+    orderBy: { createdAt: "desc" },
+    take: 2,
+  });
+  // Un empate impide determinar el orden con seguridad; se rechaza la restauración.
+  if (
+    events.length > 1 &&
+    events[0]!.createdAt.getTime() === events[1]!.createdAt.getTime()
+  )
+    return false;
+  return events[0]?.action === "organization.archived";
+}
+
 export function organizationScope(
   prisma: PrismaClient,
   permission: Permission,
@@ -192,6 +218,120 @@ export function organizationRouter(prisma: PrismaClient) {
         res.status(409).json({ error: "El identificador ya está en uso." });
         return;
       }
+      next(error);
+    }
+  });
+  router.get("/archived", async (_req, res, next) => {
+    try {
+      const owned = await prisma.organizationMember.findMany({
+        where: {
+          userId: res.locals.auth.user.id,
+          isActive: true,
+          role: "OWNER",
+          organization: { status: "SUSPENDED" },
+        },
+        select: { organization: { select: { id: true, name: true } } },
+        take: 100,
+      });
+      const checks = await Promise.all(
+        owned.map(async ({ organization }) => ({
+          organization,
+          allowed: await lastChangeWasOwnerArchive(prisma, organization.id),
+        })),
+      );
+      res.json({
+        organizations: checks
+          .filter((item) => item.allowed)
+          .map((item) => item.organization),
+      });
+    } catch (error) {
+      next(error);
+    }
+  });
+  router.post("/:organizationId/restore", async (req, res, next) => {
+    const id =
+      typeof req.params.organizationId === "string"
+        ? req.params.organizationId
+        : "";
+    if (
+      !id ||
+      id.length > 191 ||
+      !z
+        .object({ confirm: z.literal(true) })
+        .strict()
+        .safeParse(req.body).success
+    ) {
+      res.status(400).json({ error: "Confirma la restauración." });
+      return;
+    }
+    try {
+      const restored = await prisma.$transaction(async (tx) => {
+        const auth = res.locals.auth as {
+          user: { id: string };
+          sessionId: string;
+          tokenHash: string;
+        };
+        await tx.$queryRaw`SELECT id FROM User WHERE id = ${auth.user.id} FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM Organization WHERE id = ${id} FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM Session WHERE id = ${auth.sessionId} FOR UPDATE`;
+        const session = await tx.session.findFirst({
+          where: {
+            id: auth.sessionId,
+            userId: auth.user.id,
+            tokenHash: auth.tokenHash,
+            revokedAt: null,
+            expiresAt: { gt: new Date() },
+          },
+          select: { id: true },
+        });
+        const membership = await tx.organizationMember.findUnique({
+          where: {
+            organizationId_userId: {
+              organizationId: id,
+              userId: res.locals.auth.user.id,
+            },
+          },
+          select: {
+            role: true,
+            isActive: true,
+            user: { select: { isActive: true } },
+            organization: { select: { status: true } },
+          },
+        });
+        if (
+          !session ||
+          !membership ||
+          membership.role !== "OWNER" ||
+          !membership.isActive ||
+          !membership.user.isActive ||
+          membership.organization.status !== "SUSPENDED" ||
+          !(await lastChangeWasOwnerArchive(tx, id))
+        )
+          return false;
+        const updated = await tx.organization.updateMany({
+          where: { id, status: "SUSPENDED" },
+          data: { status: "ACTIVE" },
+        });
+        if (!updated.count) return false;
+        await tx.auditLog.create({
+          data: {
+            actorId: res.locals.auth.user.id,
+            organizationId: id,
+            action: "organization.restored",
+            subjectType: "organization",
+            subjectId: id,
+          },
+        });
+        return true;
+      });
+      if (!restored) {
+        res
+          .status(404)
+          .json({ error: "Organización no disponible para restaurar." });
+        return;
+      }
+      res.status(204).end();
+    } catch (error) {
       next(error);
     }
   });

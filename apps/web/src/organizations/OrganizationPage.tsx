@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useOrganizations, type Organization } from "./state";
 
@@ -232,6 +232,93 @@ export function OrganizationForm({ create = false }: { create?: boolean }) {
           </div>
         )}
       </section>
+      <ArchivedOrganizations />
     </div>
+  );
+}
+
+function ArchivedOrganizations() {
+  const { refresh } = useOrganizations();
+  const navigate = useNavigate();
+  const [items, setItems] = useState<Array<{ id: string; name: string }>>([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/organizations/archived", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok)
+          throw new Error(
+            "No se pudieron consultar las organizaciones archivadas.",
+          );
+        return (await response.json()) as {
+          organizations: Array<{ id: string; name: string }>;
+        };
+      })
+      .then((result) => {
+        if (active) setItems(result.organizations);
+      })
+      .catch(() => {
+        if (active)
+          setError("No se pudieron consultar las organizaciones archivadas.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  async function restore(item: { id: string; name: string }) {
+    if (!window.confirm(`¿Restaurar la organización ${item.name}?`)) return;
+    setBusy(item.id);
+    setError("");
+    try {
+      const response = await fetch(
+        `/api/organizations/${encodeURIComponent(item.id)}/restore`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ confirm: true }),
+        },
+      );
+      if (!response.ok)
+        throw new Error("No se pudo restaurar la organización.");
+      await refresh(item.id);
+      navigate("/app");
+    } catch {
+      setError(
+        "No se pudo restaurar la organización. Comprueba que siga disponible.",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+  return (
+    <section className="card security-card">
+      <h2>Organizaciones archivadas</h2>
+      <p>
+        Solo puedes restaurar organizaciones que archivó su propietario. Las
+        suspensiones administrativas requieren revisión de la plataforma.
+      </p>
+      {loading && <p role="status">Cargando organizaciones archivadas...</p>}
+      {error && <p role="alert">{error}</p>}
+      {!loading && !items.length && !error && (
+        <p>No tienes organizaciones disponibles para restaurar.</p>
+      )}
+      {items.map((item) => (
+        <div className="security-row" key={item.id}>
+          <span>{item.name}</span>
+          <button
+            className="button button-secondary"
+            disabled={Boolean(busy)}
+            onClick={() => void restore(item)}
+          >
+            {busy === item.id ? "Restaurando..." : "Restaurar organización"}
+          </button>
+        </div>
+      ))}
+    </section>
   );
 }

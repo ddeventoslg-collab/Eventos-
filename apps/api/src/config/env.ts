@@ -35,18 +35,6 @@ const envSchema = z.object({
     .string()
     .url()
     .default("http://localhost:3000/api/auth/google/callback"),
-  MICROSOFT_CLIENT_ID: z.string().default(""),
-  MICROSOFT_CLIENT_SECRET: z.string().default(""),
-  MICROSOFT_TENANT_ID: z
-    .string()
-    .regex(
-      /^(common|organizations|consumers|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/,
-    )
-    .default("common"),
-  MICROSOFT_REDIRECT_URI: z
-    .string()
-    .url()
-    .default("http://localhost:3000/api/auth/microsoft/callback"),
   DATABASE_URL: z
     .string()
     .min(1)
@@ -108,13 +96,6 @@ for (const [provider, configured, value] of [
     "google",
     Boolean(parsed.data.GOOGLE_CLIENT_ID && parsed.data.GOOGLE_CLIENT_SECRET),
     parsed.data.GOOGLE_REDIRECT_URI,
-  ],
-  [
-    "microsoft",
-    Boolean(
-      parsed.data.MICROSOFT_CLIENT_ID && parsed.data.MICROSOFT_CLIENT_SECRET,
-    ),
-    parsed.data.MICROSOFT_REDIRECT_URI,
   ],
 ] as const) {
   if (!configured) continue;

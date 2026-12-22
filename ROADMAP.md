@@ -19,7 +19,7 @@ Estado: implementada y verificada con las limitaciones descritas en `PROGRESS.md
 - 3.3 Organizaciones y espacios de trabajo: implementada y verificada con las limitaciones documentadas en `PROGRESS.md`.
 - 3.4 Usuarios, colaboradores, roles y permisos: implementada en el entorno local, con pruebas reales y las limitaciones descritas en `PROGRESS.md`.
 - 3.5 Recuperación de contraseña y verificación de correo: implementada para pruebas locales; envío SMTP real pendiente de configuración y verificación autorizada. Ver `PROGRESS.md`.
-- 3.6 Autenticación con Google y Microsoft: implementación en curso; vinculación y acceso con Google real comprobados para una cuenta existente. Quedan pendientes el registro nuevo con Google y la configuración y pruebas reales con Microsoft. Ver `PROGRESS.md`.
+- 3.6 Autenticación con Google: cerrada para el alcance autorizado. Los métodos oficiales son correo y contraseña o Google; la vinculación y el acceso con Google real se verificaron sobre una cuenta existente y el registro nuevo con proveedor simulado. La autorización futura de cuentas de correo es independiente. Ver `PROGRESS.md`.
 - 3.7 Auditoría de seguridad y pruebas integrales: pendiente.
 
 ## Fases posteriores (requieren autorización antes de iniciar)

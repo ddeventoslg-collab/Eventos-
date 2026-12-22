@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 
-type Provider = "google" | "microsoft";
+type Provider = "google";
 type Providers = Record<Provider, boolean>;
 type Identity = {
   id: string;
-  provider: "GOOGLE" | "MICROSOFT";
+  provider: "GOOGLE";
   emailAtProvider: string | null;
 };
 const names: Record<Provider, string> = {
   google: "Google",
-  microsoft: "Microsoft",
 };
 
 export function OAuthButtons({
@@ -23,7 +22,6 @@ export function OAuthButtons({
 }) {
   const [providers, setProviders] = useState<Providers>({
     google: false,
-    microsoft: false,
   });
   const [busy, setBusy] = useState<Provider | null>(null);
   const [error, setError] = useState("");
@@ -57,7 +55,7 @@ export function OAuthButtons({
   }
   return (
     <div className="provider-buttons">
-      {(["google", "microsoft"] as const).map((provider) => (
+      {(["google"] as const).map((provider) => (
         <button
           type="button"
           key={provider}
@@ -78,7 +76,6 @@ export function OAuthButtons({
 export function OAuthManagement() {
   const [providers, setProviders] = useState<Providers>({
     google: false,
-    microsoft: false,
   });
   const [identities, setIdentities] = useState<Identity[]>([]);
   const [error, setError] = useState(() => {
@@ -160,7 +157,7 @@ export function OAuthManagement() {
       </p>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
-      {(["google", "microsoft"] as const).map((provider) => {
+      {(["google"] as const).map((provider) => {
         const linked = identities.filter(
           (item) => item.provider === provider.toUpperCase(),
         );

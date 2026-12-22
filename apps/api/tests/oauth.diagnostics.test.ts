@@ -53,3 +53,34 @@ it("informa de credenciales OAuth inválidas sin registrar respuestas sensibles"
     log.mockRestore();
   }
 });
+
+it("no expone rutas de autenticación de Microsoft", async () => {
+  const app = express();
+  const adapter: OidcAdapter = {
+    configured: () => true,
+    authorizationUrl: async () => "https://proveedor.example.test",
+    exchange: async () => {
+      throw new Error("No debe invocarse");
+    },
+  };
+  app.use(express.json(), cookieParser());
+  app.use(
+    "/api/auth",
+    oauthRouter({} as PrismaClient, adapter, {} as TransactionalMailer),
+  );
+  for (const action of ["start", "link", "unlink"]) {
+    expect(
+      (
+        await request(app)
+          .post(`/api/auth/microsoft/${action}`)
+          .set("Origin", "http://localhost:5173")
+      ).status,
+    ).toBe(404);
+  }
+  expect((await request(app).get("/api/auth/microsoft/callback")).status).toBe(
+    404,
+  );
+  expect((await request(app).get("/api/auth/oauth/providers")).body).toEqual({
+    google: true,
+  });
+});

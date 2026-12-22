@@ -37,7 +37,6 @@ type Attempt = OidcAttempt & {
   previousHash?: string;
   link?: { userId: string; sessionId: string; tokenHash: string };
 };
-const providerSchema = z.enum(["google", "microsoft"]);
 const browserCookie = "eventflow_oauth";
 const transientCookie = {
   httpOnly: true,
@@ -46,12 +45,9 @@ const transientCookie = {
   path: "/api/auth",
 };
 const recentMs = 5 * 60_000;
-const providerValue = (provider: Provider) =>
-  provider === "google" ? ("GOOGLE" as const) : ("MICROSOFT" as const);
 
 type PendingSignup = {
   identity: OidcIdentity & { email: string };
-  provider: Provider;
   browserHash: string;
   expires: number;
   invitation?: string;
@@ -66,18 +62,14 @@ export function oauthRouter(
   const router = Router();
   const attempts = new Map<string, Attempt>();
   const pendingSignups = new Map<string, PendingSignup>();
-  async function auditFailure(
-    provider: Provider,
-    action: string,
-    actorId?: string,
-  ) {
+  async function auditFailure(action: string, actorId?: string) {
     try {
       await prisma.auditLog.create({
         data: {
           actorId,
           action,
           subjectType: "identity",
-          subjectId: providerValue(provider),
+          subjectId: "GOOGLE",
         },
       });
     } catch {
@@ -104,7 +96,6 @@ export function oauthRouter(
   router.get("/oauth/providers", (_req, res) =>
     res.set("Cache-Control", "no-store").json({
       google: adapter.configured("google"),
-      microsoft: adapter.configured("microsoft"),
     }),
   );
   router.get(
@@ -115,7 +106,7 @@ export function oauthRouter(
         const identities = await prisma.authIdentity.findMany({
           where: {
             userId: res.locals.auth.user.id,
-            provider: { in: ["GOOGLE", "MICROSOFT"] },
+            provider: "GOOGLE",
           },
           select: {
             id: true,
@@ -184,7 +175,7 @@ export function oauthRouter(
         await tx.authIdentity.create({
           data: {
             userId: user.id,
-            provider: providerValue(pending.provider),
+            provider: "GOOGLE",
             providerAccountId: pending.identity.subject,
             emailAtProvider: pending.identity.email,
           },
@@ -207,7 +198,7 @@ export function oauthRouter(
             actorId: user.id,
             action: "auth.oauth_login",
             subjectType: "identity",
-            subjectId: providerValue(pending.provider),
+            subjectId: "GOOGLE",
           },
         });
         await tx.auditLog.create({
@@ -237,12 +228,11 @@ export function oauthRouter(
     }
   });
   async function start(req: Request, res: Response, linking: boolean) {
-    const parsed = providerSchema.safeParse(req.params.provider);
-    if (!parsed.success || !adapter.configured(parsed.data)) {
+    const provider: Provider = "google";
+    if (!adapter.configured(provider)) {
       res.status(503).json({ error: "Proveedor no configurado." });
       return;
     }
-    const provider = parsed.data;
     let link: Attempt["link"];
     if (linking) {
       const auth = res.locals.auth as {
@@ -311,7 +301,7 @@ export function oauthRouter(
       .set("Cache-Control", "no-store")
       .json({ url });
   }
-  router.post("/:provider/start", limiter, async (req, res, next) => {
+  router.post("/google/start", limiter, async (req, res, next) => {
     try {
       await start(req, res, false);
     } catch (error) {
@@ -319,7 +309,7 @@ export function oauthRouter(
     }
   });
   router.post(
-    "/:provider/link",
+    "/google/link",
     limiter,
     requireSession(prisma),
     async (req, res, next) => {
@@ -330,15 +320,14 @@ export function oauthRouter(
       }
     },
   );
-  router.get("/:provider/callback", limiter, async (req, res) => {
-    const provider = providerSchema.safeParse(req.params.provider);
+  router.get("/google/callback", limiter, async (req, res) => {
+    const provider: Provider = "google";
     const state = typeof req.query.state === "string" ? req.query.state : "";
     const attempt = attempts.get(state);
     const browser = req.cookies?.[browserCookie] as unknown;
     if (
-      !provider.success ||
       !attempt ||
-      attempt.provider !== provider.data ||
+      attempt.provider !== provider ||
       attempt.expires < Date.now() ||
       typeof browser !== "string" ||
       !matchesToken(browser, attempt.browserHash)
@@ -354,11 +343,7 @@ export function oauthRouter(
     res.clearCookie(browserCookie, transientCookie);
     const failurePath = `${env.PUBLIC_APP_URL}${attempt.link ? "/app/perfil" : "/iniciar-sesion"}`;
     if (typeof req.query.error === "string") {
-      await auditFailure(
-        provider.data,
-        "auth.oauth_cancelled",
-        attempt.link?.userId,
-      );
+      await auditFailure("auth.oauth_cancelled", attempt.link?.userId);
       res.redirect(
         `${env.PUBLIC_APP_URL}${attempt.link ? "/app/perfil" : "/iniciar-sesion"}?oauth=cancelado`,
       );
@@ -366,22 +351,14 @@ export function oauthRouter(
     }
     let stage: "exchange" | "confirmation" | "persistence" = "exchange";
     try {
-      const callback = new URL(
-        provider.data === "google"
-          ? env.GOOGLE_REDIRECT_URI
-          : env.MICROSOFT_REDIRECT_URI,
-      );
+      const callback = new URL(env.GOOGLE_REDIRECT_URI);
       const rawQuery = req.originalUrl.split("?")[1] || "";
       callback.search = rawQuery;
-      const identity = await adapter.exchange(provider.data, callback, attempt);
+      const identity = await adapter.exchange(provider, callback, attempt);
       stage = "confirmation";
-      const dbProvider = providerValue(provider.data);
-      if (provider.data === "google" && !identity.emailVerified)
-        throw new Error("DENIED");
-      if (
-        !attempt.link &&
-        (provider.data === "microsoft" || !identity.emailAuthoritative)
-      ) {
+      const dbProvider = "GOOGLE";
+      if (!identity.emailVerified) throw new Error("DENIED");
+      if (!attempt.link && !identity.emailAuthoritative) {
         const existingIdentity = await prisma.authIdentity.findUnique({
           where: {
             provider_providerAccountId: {
@@ -411,7 +388,6 @@ export function oauthRouter(
           if (!sent) throw new Error("DENIED");
           pendingSignups.set(token.hash, {
             identity: { ...identity, email: identity.email },
-            provider: provider.data,
             browserHash: hashToken(binding),
             expires: Date.now() + 10 * 60_000,
             ...(attempt.invitation ? { invitation: attempt.invitation } : {}),
@@ -572,7 +548,7 @@ export function oauthRouter(
     } catch (error) {
       const category = oauthFailureCategory(error);
       console.error("[OAuth] callback fallido", {
-        provider: provider.data,
+        provider,
         stage,
         category,
         ...(oauthDenialReason(error)
@@ -580,7 +556,6 @@ export function oauthRouter(
           : {}),
       });
       await auditFailure(
-        provider.data,
         attempt.link ? "auth.oauth_link_failed" : "auth.oauth_login_failed",
         attempt.link?.userId,
       );
@@ -590,15 +565,10 @@ export function oauthRouter(
     }
   });
   router.post(
-    "/:provider/unlink",
+    "/google/unlink",
     limiter,
     requireSession(prisma),
     async (req, res, next) => {
-      const parsed = providerSchema.safeParse(req.params.provider);
-      if (!parsed.success) {
-        res.status(400).json({ error: "Proveedor inválido." });
-        return;
-      }
       const auth = res.locals.auth as {
         user: { id: string };
         sessionId: string;
@@ -625,26 +595,19 @@ export function oauthRouter(
           });
           if (!session || !user) return "denied";
           const identities = user.identities.filter(
-            (item) => item.provider === providerValue(parsed.data),
+            (item) => item.provider === "GOOGLE",
           );
           if (!identities.length) return "missing";
-          const otherAvailable = user.identities.some(
-            (item) =>
-              item.provider !== providerValue(parsed.data) &&
-              ((item.provider === "GOOGLE" && adapter.configured("google")) ||
-                (item.provider === "MICROSOFT" &&
-                  adapter.configured("microsoft"))),
-          );
-          if (!user.passwordHash && !otherAvailable) return "last";
+          if (!user.passwordHash) return "last";
           await tx.authIdentity.deleteMany({
-            where: { userId: user.id, provider: providerValue(parsed.data) },
+            where: { userId: user.id, provider: "GOOGLE" },
           });
           await tx.auditLog.create({
             data: {
               actorId: user.id,
               action: "auth.oauth_unlinked",
               subjectType: "identity",
-              subjectId: providerValue(parsed.data),
+              subjectId: "GOOGLE",
             },
           });
           return "ok";

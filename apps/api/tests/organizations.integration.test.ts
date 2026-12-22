@@ -44,7 +44,7 @@ describe.skipIf(!prisma)("organizaciones en MariaDB aislada", () => {
       return email;
     };
     const email = await login(first);
-    await login(second);
+    const secondEmail = await login(second);
     expect((await request(app).get("/api/organizations")).status).toBe(401);
     const create = async (name: string) =>
       first
@@ -156,5 +156,78 @@ describe.skipIf(!prisma)("organizaciones en MariaDB aislada", () => {
       ).status,
     ).toBe(204);
     expect((await first.get(`/api/organizations/${id}`)).status).toBe(404);
+    expect(
+      (await first.get("/api/organizations/archived")).body.organizations.map(
+        (item: { id: string }) => item.id,
+      ),
+    ).toContain(id);
+    expect(
+      (
+        await second
+          .post(`/api/organizations/${id}/restore`)
+          .set("Origin", origin)
+          .send({ confirm: true })
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await first
+          .post(`/api/organizations/${id}/restore`)
+          .set("Origin", origin)
+          .send({})
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await first
+          .post(`/api/organizations/${id}/restore`)
+          .set("Origin", origin)
+          .send({ confirm: true })
+      ).status,
+    ).toBe(204);
+    const restored = await prisma!.organization.findUniqueOrThrow({
+      where: { id },
+    });
+    expect(restored.status).toBe("ACTIVE");
+    expect(restored.name).toBe("Organización actualizada");
+    expect(restored.logo).toMatch(/^data:image\/png;base64,/);
+    expect(
+      await prisma!.auditLog.count({
+        where: { organizationId: id, action: "organization.restored" },
+      }),
+    ).toBe(1);
+    expect(
+      (
+        await first
+          .post(`/api/organizations/${id}/archive`)
+          .set("Origin", origin)
+          .send({})
+      ).status,
+    ).toBe(204);
+    await prisma!.user.update({
+      where: { email: secondEmail },
+      data: { isSuperAdmin: true },
+    });
+    expect(
+      (
+        await second
+          .patch(`/api/platform/organizations/${id}/status`)
+          .set("Origin", origin)
+          .send({ status: "SUSPENDED" })
+      ).status,
+    ).toBe(204);
+    expect(
+      (await first.get("/api/organizations/archived")).body.organizations.map(
+        (item: { id: string }) => item.id,
+      ),
+    ).not.toContain(id);
+    expect(
+      (
+        await first
+          .post(`/api/organizations/${id}/restore`)
+          .set("Origin", origin)
+          .send({ confirm: true })
+      ).status,
+    ).toBe(404);
   }, 20000);
 });

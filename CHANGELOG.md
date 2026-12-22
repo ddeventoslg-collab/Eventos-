@@ -3,11 +3,12 @@
 - OAuth: se distinguen internamente las condiciones de rechazo de persistencia y se aclara cómo vincular un proveedor a una cuenta con contraseña; no se vincula automáticamente por correo.
 - OAuth: se informa por separado del rechazo de credenciales del cliente y se añaden diagnósticos de etapa sin registrar datos sensibles. La configuración corregida dejó de recibir `invalid_client` antes de la prueba real confirmada abajo.
 
-## [0.3.6 en curso] — Acceso con proveedores
+## [0.3.6] — Acceso con Google
 
-- Inicio y vinculación OIDC de Google y Microsoft con PKCE, state, nonce y validación de firmas; integración con sesiones existentes y prevención de vinculación por correo.
+- Inicio y vinculación OIDC de Google con PKCE, state, nonce y validación de firmas; integración con sesiones existentes y prevención de vinculación por correo. Microsoft fue retirado como método de autenticación sin eliminar modelos o datos compartidos.
 - Confirmación independiente del correo cuando el proveedor no es autoritativo; vinculación y desvinculación protegidas por sesión reciente.
-- Pruebas con proveedores simulados y MariaDB de pruebas. El usuario confirmó la vinculación y el acceso con Google real a una cuenta existente, corroborados por identidad, sesión y auditoría en MariaDB; siguen pendientes el registro nuevo con Google y las pruebas reales de Microsoft. No se solicitan permisos de correo de eventos.
+- Pruebas con proveedor simulado y MariaDB de pruebas. El usuario confirmó la vinculación y el acceso con Google real a una cuenta existente, corroborados por identidad, sesión y auditoría en MariaDB; el registro nuevo se probó con proveedor simulado. No se solicitan permisos de correo de eventos.
+- Cerrada la subfase con el alcance actualizado; se retiraron endpoints, configuración e interfaz de autenticación Microsoft sin eliminar modelos ni datos compartidos. Se verificó nuevamente el acceso Google real a la misma cuenta.
 
 ## [0.3.5] — Verificación y recuperación
 

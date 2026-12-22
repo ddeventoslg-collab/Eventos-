@@ -238,9 +238,6 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "recover" }) {
               <button type="button" disabled>
                 <b>G</b> Continuar con Google
               </button>
-              <button type="button" disabled>
-                <b>⊞</b> Continuar con Microsoft
-              </button>
               <div className="or-divider">
                 <span /> o con tu correo <span />
               </div>
