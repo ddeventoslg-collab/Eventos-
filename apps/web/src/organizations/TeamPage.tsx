@@ -184,10 +184,12 @@ export function TeamPage() {
         role,
         permissions: selected,
       });
-      const result = (await response.json()) as { token: string };
-      setToken(result.token);
+      const result = (await response.json()) as { token?: string };
+      setToken(result.token ?? "");
       setNotice(
-        "Invitación creada. Comparte el código de prueba de forma segura; no se envió ningún correo.",
+        result.token
+          ? "Invitación creada. El código de prueba se muestra una sola vez."
+          : "Invitación creada y enviada.",
       );
       await load();
     } catch (e) {
@@ -395,10 +397,7 @@ export function TeamPage() {
       {can("members:invite") && (
         <section className="card security-card">
           <h2>Invitar colaborador</h2>
-          <p>
-            La aceptación requiere una cuenta con correo verificado. La
-            verificación real llegará en la subfase 3.5.
-          </p>
+          <p>La aceptación requiere una cuenta con correo verificado.</p>
           <form className="organization-form" onSubmit={invite}>
             <label>
               Correo electrónico
@@ -588,6 +587,11 @@ function TransferForm({
 
 export function AcceptInvitation() {
   const [error, setError] = useState("");
+  const [initialToken] = useState(() => window.location.hash.slice(1));
+  useEffect(() => {
+    if (window.location.hash)
+      window.history.replaceState(null, "", window.location.pathname);
+  }, []);
   const { refresh } = useOrganizations();
   const navigate = useNavigate();
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -610,13 +614,18 @@ export function AcceptInvitation() {
       <h1>Aceptar invitación</h1>
       <p>
         Se requiere iniciar sesión con una cuenta cuyo correo haya sido
-        verificado. La verificación de correo todavía está pendiente.
+        verificado.
       </p>
       {error && <p role="alert">{error}</p>}
       <form className="organization-form" onSubmit={submit}>
         <label>
           Código de invitación
-          <input name="token" required autoComplete="off" />
+          <input
+            name="token"
+            required
+            autoComplete="off"
+            defaultValue={initialToken}
+          />
         </label>
         <button className="button button-primary">Aceptar invitación</button>
       </form>

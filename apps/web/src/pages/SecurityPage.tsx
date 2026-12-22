@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
 type Session = {
@@ -10,6 +10,7 @@ type Session = {
   current: boolean;
 };
 type Activity = { id: string; action: string; createdAt: string };
+type Profile = { email: string; emailVerifiedAt: string | null };
 const labels: Record<string, string> = {
   "auth.login": "Inicio de sesión",
   "auth.login_failed": "Intento de acceso fallido",
@@ -18,26 +19,35 @@ const labels: Record<string, string> = {
   "auth.other_sessions_revoked": "Otras sesiones cerradas",
   "auth.all_sessions_revoked": "Todas las sesiones cerradas",
   "auth.token_reuse": "Reutilización de token detectada",
+  "auth.verification_requested": "Verificación solicitada",
+  "auth.email_verified": "Correo verificado",
+  "auth.email_changed": "Correo actualizado",
+  "auth.password_reset_requested": "Recuperación solicitada",
+  "auth.password_reset": "Contraseña restablecida",
 };
 export function SecurityPage() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const load = useCallback(async () => {
     try {
-      const [s, a] = await Promise.all([
+      const [s, a, u] = await Promise.all([
         fetch("/api/auth/sessions"),
         fetch("/api/auth/security-activity"),
+        fetch("/api/auth/me"),
       ]);
-      if (s.status === 401 || a.status === 401) {
+      if (s.status === 401 || a.status === 401 || u.status === 401) {
         navigate("/iniciar-sesion", { replace: true });
         return;
       }
-      if (!s.ok || !a.ok) throw new Error();
+      if (!s.ok || !a.ok || !u.ok) throw new Error();
       setSessions(((await s.json()) as { sessions: Session[] }).sessions);
       setActivities(((await a.json()) as { items: Activity[] }).items);
+      setProfile(((await u.json()) as { user: Profile }).user);
       setError("");
     } catch {
       setError("No se pudo cargar la información de seguridad.");
@@ -68,6 +78,36 @@ export function SecurityPage() {
       setError("No se pudo completar la operación.");
     }
   }
+  async function mailAction(path: string, body: object) {
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`/api/auth/${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const payload = (await response.json()) as {
+        message?: string;
+        error?: string;
+      };
+      if (!response.ok)
+        throw new Error(payload.error || "No se pudo completar la solicitud.");
+      setNotice(payload.message || "Solicitud recibida.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Error de conexión.");
+    }
+  }
+  function changeEmail(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    void mailAction("email/change", {
+      email: data.get("email"),
+      password: data.get("password"),
+    });
+    form.reset();
+  }
   return (
     <div className="page workspace-page">
       <div className="page-heading">
@@ -80,10 +120,57 @@ export function SecurityPage() {
         </div>
       </div>
       {error && <p role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
       {loading ? (
         <p role="status">Cargando sesiones...</p>
       ) : (
         <>
+          {profile && (
+            <section className="card security-card">
+              <h2>Correo electrónico</h2>
+              <p>
+                {profile.email} ·{" "}
+                {profile.emailVerifiedAt ? "Verificado" : "Sin verificar"}
+              </p>
+              {!profile.emailVerifiedAt && (
+                <button
+                  className="button button-secondary"
+                  onClick={() =>
+                    void mailAction("verification/request", {
+                      email: profile.email,
+                    })
+                  }
+                >
+                  Reenviar verificación
+                </button>
+              )}
+              <details>
+                <summary>Cambiar correo electrónico</summary>
+                <p>
+                  La nueva dirección se aplicará solo después de verificarla;
+                  deberás iniciar sesión de nuevo.
+                </p>
+                <form className="organization-form" onSubmit={changeEmail}>
+                  <label>
+                    Nuevo correo
+                    <input type="email" name="email" required />
+                  </label>
+                  <label>
+                    Contraseña actual
+                    <input
+                      type="password"
+                      name="password"
+                      autoComplete="current-password"
+                      required
+                    />
+                  </label>
+                  <button className="button button-secondary">
+                    Solicitar cambio
+                  </button>
+                </form>
+              </details>
+            </section>
+          )}
           <section className="card security-card">
             <h2>Sesiones activas</h2>
             <p>Si no reconoces una sesión, ciérrala.</p>

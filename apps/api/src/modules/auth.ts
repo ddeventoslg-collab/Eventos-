@@ -15,11 +15,13 @@ import {
   hashToken,
   verifyPassword,
 } from "../security/tokens.js";
+import { issueVerification } from "./accountRecovery.js";
+import type { TransactionalMailer } from "../services/transactionalMail.js";
 import { loginSchema, registrationSchema } from "../security/validation.js";
 
 const dummyHash = "$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxJL8YrL4N8/LewWwG/W.Si";
 const throttleWindow = 15 * 60_000;
-export function authRouter(prisma: PrismaClient) {
+export function authRouter(prisma: PrismaClient, mail: TransactionalMailer) {
   const router = Router();
   router.use((req, res, next) => {
     if (
@@ -58,7 +60,7 @@ export function authRouter(prisma: PrismaClient) {
       }
       const data = parsed.data;
       const passwordHash = await hashPassword(data.password);
-      await prisma.user.create({
+      const user = await prisma.user.create({
         data: {
           displayName: data.name,
           email: data.email,
@@ -71,6 +73,11 @@ export function authRouter(prisma: PrismaClient) {
           },
         },
       });
+      try {
+        await issueVerification(prisma, mail, user.id, user.email);
+      } catch {
+        /* El registro no revela errores de entrega. */
+      }
     } catch (error) {
       if (!(
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -82,7 +89,7 @@ export function authRouter(prisma: PrismaClient) {
     }
     res.status(200).json({
       message:
-        "Si es posible crear la cuenta, podrás iniciar sesión. La verificación de correo está pendiente.",
+        "Si es posible crear la cuenta, recibirás instrucciones para verificar el correo.",
     });
   });
   router.post("/login", publicLimit, async (req, res, next) => {
@@ -146,6 +153,17 @@ export function authRouter(prisma: PrismaClient) {
       const token = createOneTimeToken();
       const existing: unknown = req.cookies?.[cookieName];
       await prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM User WHERE id = ${user.id} FOR UPDATE`;
+        const current = await tx.user.findUnique({
+          where: { id: user.id },
+          select: { isActive: true, passwordHash: true, email: true },
+        });
+        if (
+          !current?.isActive ||
+          current.passwordHash !== user.passwordHash ||
+          current.email !== parsed.data.email
+        )
+          throw new Error("LOGIN_CHANGED");
         if (typeof existing === "string" && /^[\w-]{43}$/.test(existing))
           await tx.session.updateMany({
             where: { tokenHash: hashToken(existing), revokedAt: null },
@@ -181,6 +199,10 @@ export function authRouter(prisma: PrismaClient) {
           },
         });
     } catch (error) {
+      if (error instanceof Error && error.message === "LOGIN_CHANGED") {
+        res.status(401).json({ error: "Correo o contraseña incorrectos." });
+        return;
+      }
       next(error);
     }
   });

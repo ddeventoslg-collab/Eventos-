@@ -56,6 +56,8 @@ La autorización global se guarda en `User.isSuperAdmin`, separada de cualquier 
 
 El acceso tradicional usará contraseña hasheada y sesiones revocables. Google y Microsoft se vincularán mediante OAuth 2.0/OIDC, separando autenticación de autorización de correo. La autorización de envío se almacena en `EmailAccount`, vinculada al usuario propietario y a su organización. Los tokens OAuth y la configuración SMTP se cifrarán antes de persistirlos; el navegador nunca los recibe.
 
+En 3.5 los enlaces de verificación y recuperación contienen un token aleatorio en el fragmento de URL; el cliente lo retira de la barra y lo envía por POST. MariaDB conserva únicamente su hash, vencimiento y estado de uso. Las transacciones serializan cambios de usuario, invalidan tokens anteriores y revocan sesiones al restablecer contraseña o confirmar un cambio de correo. Los límites por solicitud y destinatario persisten en `AuthThrottle`. `TransactionalMail` registra metadatos sin contenido; Nodemailer admite un buzón local en memoria y SMTP institucional con TLS. El buzón HTTP exige desarrollo, activación explícita y conexión local. Los reintentos son acotados y ocurren en el proceso, sin cola duradera; SMTP real no está verificado.
+
 Para envío automático, una cola persistente futura usará exclusivamente el `EmailAccount` seleccionado y autorizado para el evento. Si expira o se revoca, sus trabajos se pausarán para reconexión. Google usará solo `gmail.send`; Microsoft solo el permiso delegado `Mail.Send`; SMTP es opcional. No se suplantarán remitentes ni se accederá a los buzones.
 
 ## Seguridad y escalabilidad

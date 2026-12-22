@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.5] — Verificación y recuperación
+
+- Verificación y reenvío de correo, recuperación de contraseña, cambio verificado de dirección y revocación de sesiones; tokens de un solo uso con vencimiento y límites persistentes.
+- Transporte transaccional Nodemailer, buzón local restringido, historial sin tokens e integración de invitaciones administrativas. SMTP real no probado.
+- Migración aditiva aplicada tras copias locales en desarrollo y pruebas; las restauraciones siguen pendientes.
+
 ## [0.3.4] — Colaboradores y permisos
 
 - Añadida gestión organizacional de membresías, permisos explícitos, invitaciones locales de un solo uso, transferencia y registros administrativos.

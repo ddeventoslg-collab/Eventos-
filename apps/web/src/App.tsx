@@ -1,6 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AppShell } from "./layout/AppShell";
-import { AuthPage, LandingPage, NotFoundPage } from "./pages/PublicPages";
+import { LandingPage, NotFoundPage } from "./pages/PublicPages";
 import { DashboardPage, WorkspacePage } from "./pages/WorkspacePages";
 import { navigation } from "./navigation";
 import { ThemeProvider } from "./ui/Theme";
@@ -10,6 +10,7 @@ import { OrganizationProvider, WorkspaceGuard } from "./organizations/context";
 import { OrganizationForm } from "./organizations/OrganizationPage";
 import { TeamRoute, AcceptInvitation } from "./organizations/TeamPage";
 import { PlatformPage } from "./pages/PlatformPage";
+import { AccountFlows, LocalMailbox } from "./auth/AccountFlows";
 
 export function App() {
   return (
@@ -27,8 +28,21 @@ export function App() {
           />
           <Route
             path="/recuperar-contrasena"
-            element={<AuthPage mode="recover" />}
+            element={<AccountFlows mode="recover" />}
           />
+          <Route
+            path="/reenviar-verificacion"
+            element={<AccountFlows mode="resend" />}
+          />
+          <Route
+            path="/verificar-correo"
+            element={<AccountFlows mode="verify" />}
+          />
+          <Route
+            path="/restablecer-contrasena"
+            element={<AccountFlows mode="reset" />}
+          />
+          <Route path="/buzon-local" element={<LocalMailbox />} />
           <Route element={<Protected />}>
             <Route
               element={

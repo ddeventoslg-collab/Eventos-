@@ -10,11 +10,16 @@ Fases 1 y 2 implementadas. Fase 3 autorizada y en curso; no está lista para uso
 - 3.2: gestión de sesiones y protección de rutas implementadas.
 - 3.3: organizaciones y espacios de trabajo implementados y verificados.
 - 3.4: usuarios, colaboradores, roles y permisos implementados y verificados en entorno local, con las limitaciones señaladas abajo.
-- 3.5: recuperación de contraseña y verificación de correo, pendiente.
+- 3.5: recuperación de contraseña y verificación de correo implementadas para pruebas locales; SMTP real no verificado.
 - 3.6: autenticación con Google y Microsoft, pendiente.
 - 3.7: auditoría de seguridad y pruebas integrales, pendiente.
 
 ## Fase 3 — avance parcial
+
+- 3.5: verificación y reenvío, recuperación y cambio verificado de correo, revocación de sesiones, límites persistentes y auditoría integrados con MariaDB. El buzón local solo está disponible con activación explícita en desarrollo; no se enviaron correos reales. SMTP institucional está preparado pero no verificado, y los reintentos no constituyen una cola duradera.
+- Se guardaron `storage/eventflow_qr_before_35_20261221_193014.sql` y `storage/eventflow_qr_test_before_35_20261221_193014.sql` antes de aplicar `20261221193000_auth_transactional_mail` en ambas bases. Prisma confirmó las siete migraciones aplicadas. La restauración de copias no se ha ensayado.
+- Verificación local de 3.5: 21/21 pruebas Vitest contra `eventflow_qr_test` y 10/10 Playwright con Chrome y buzón en memoria; formato, lint, tipos y compilación aprobados. Los casos incluyen enlaces caducados, inválidos, sustituidos y concurrentes, revocación de sesiones, cambio de correo y límites persistentes. No se probó SMTP real.
+- Se mantienen las cuatro alertas altas del árbol Prisma, el riesgo de revocación preventiva en renovaciones concurrentes y la falta de interfaz de restauración de organizaciones para el propietario. Se observó acceso administrativo local a MariaDB sin contraseña; no se han cambiado sus credenciales.
 
 - Cierre local de 3.4: se agregó superadministrador independiente de membresías, supervisión paginada, suspensión y reactivación, revocación de sesiones de usuarios suspendidos, control del registro y auditoría global. El registro y las invitaciones no conceden el rol; la asignación inicial requiere intervención administrativa fuera de la aplicación. No se ha preparado para producción.
 - Después de la reparación de Aria comunicada por el usuario, la conexión TCP y Prisma respondieron; `mysqlcheck --check` informó OK en las 13 tablas existentes de cada base antes de la nueva migración. Prisma no detectó diferencias entre el esquema real y el modelo en ninguna de las dos bases. Estas comprobaciones no equivalen a una auditoría completa de integridad lógica ni validan todas las bases o tablas del sistema.

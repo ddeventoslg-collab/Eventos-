@@ -4,13 +4,13 @@ Plataforma web SaaS multi-organización para crear eventos, recibir inscripcione
 
 La implementación actual incluye la base técnica, la identidad visual, autenticación local y gestión de organizaciones. Los módulos de eventos, correos y certificados siguen pendientes de sus fases autorizadas.
 
-**Fase 3 en curso:** el registro, acceso por correo, espacios de organización y gestión de colaboradores están disponibles en el entorno local. La verificación de correo, recuperación y OAuth siguen pendientes. No uses datos reales ni expongas esta versión a internet.
+**Fase 3 en curso:** registro, verificación de correo, recuperación de contraseña y gestión de organizaciones y colaboradores están disponibles para pruebas locales. OAuth sigue pendiente. Los envíos SMTP reales no se han verificado; no uses datos reales ni expongas esta versión a internet.
 
 En **Perfil → Seguridad y sesiones** puedes consultar sesiones activas, renovar la actual, revocar una sesión, cerrar las demás o cerrar todas y revisar actividad. La renovación es explícita y cambia el token; reutilizar el token inmediatamente anterior revoca la sesión. Los inicios de sesión están sujetos a límites persistentes por cuenta y por IP en memoria. En producción se requiere HTTPS para los orígenes CORS y la cookie es Secure. La autorización por organización cubre solo las rutas de organizaciones implementadas.
 
 Al iniciar sesión sin membresías activas, crea una organización con nombre e identificador único. El selector superior permite crear otra, cambiar la activa o editarla. Cada pestaña mantiene su selección por separado; el servidor valida cada acceso. En configuración puedes cargar un PNG, JPEG o WebP de hasta 300 KB después de crearla, y el propietario puede archivarla. El correo de contacto no es un remitente autorizado.
 
-La sección **Usuarios y colaboradores** permite administrar membresías y preparar invitaciones locales. Estas no envían correos y solo se pueden aceptar con una cuenta del destinatario cuyo correo esté verificado. La verificación real todavía no existe; la aceptación se comprueba únicamente con cuentas ficticias en `eventflow_qr_test`. Los permisos de eventos y envíos son reservas para módulos futuros, no habilitan esas funciones.
+La sección **Usuarios y colaboradores** permite administrar membresías e invitaciones. La aceptación exige iniciar sesión con la cuenta destinataria verificada. En el entorno local, las invitaciones aparecen en el buzón de pruebas sin enviar correos reales. Los permisos de eventos y envíos son reservas para módulos futuros, no habilitan esas funciones.
 
 El rol global de superadministrador es independiente de las membresías: permite supervisar organizaciones, suspender o reactivar usuarios y organizaciones, controlar el registro público y consultar la auditoría global. El servidor impide suspender una cuenta propietaria o superadministradora; al suspender otra cuenta revoca sus sesiones. El registro y las invitaciones nunca conceden este rol. Su asignación inicial es una operación administrativa explícita sobre la base de datos, sin interfaz pública para conceder privilegios. El acceso global requiere una sesión válida y se valida de nuevo en el servidor. Antes de usarlo fuera del entorno local se requieren controles de aprovisionamiento y autenticación reforzada adecuados.
 
@@ -63,7 +63,7 @@ npm run dev
 
 El endpoint `GET /api/health` está disponible directamente y mediante el proxy de Vite. Si MariaDB no responde, devuelve `503`.
 
-Abre `http://localhost:5173/`, selecciona «Crear una cuenta» desde inicio de sesión, registra nombre, correo y contraseña de al menos 12 caracteres, y acepta las casillas. Inicia sesión con los mismos datos; tu nombre aparecerá en el encabezado. Desde el menú de perfil puedes cerrar sesión. La verificación de correo aún está pendiente y los módulos de negocio aún no están habilitados. El buscador de navegación admite `Ctrl+K` (o `⌘+K`), `Enter` y `Escape`; el selector de tema se conserva en el navegador.
+Abre `http://localhost:5173/`, selecciona «Crear una cuenta», registra nombre, correo y contraseña de al menos 12 caracteres, y acepta las casillas. La verificación y recuperación requieren configurar un transporte. El buscador de navegación admite `Ctrl+K` (o `⌘+K`), `Enter` y `Escape`; el selector de tema se conserva en el navegador.
 
 ### Comprobación local controlada de colaboradores
 
@@ -75,17 +75,20 @@ $urlLocal = $linea.Substring(13).Trim('"')
 $destino = [Uri]$urlLocal
 if ($destino.Host -ne '127.0.0.1' -or $destino.AbsolutePath -ne '/eventflow_qr') { throw 'Revisa la URL local; no se iniciará la prueba.' }
 $env:DATABASE_URL = $urlLocal.Substring(0, $urlLocal.LastIndexOf('/') + 1) + 'eventflow_qr_test'
+$env:MAIL_TRANSPORT = 'local'
+$env:LOCAL_MAILBOX_ENABLED = '1'
+$env:PUBLIC_APP_URL = 'http://localhost:5173'
 npm.cmd run dev
 ```
 
-1. En Chrome abre `http://localhost:5173`, registra una cuenta ficticia como `propietario@example.test`, inicia sesión y crea una organización de prueba.
-2. En una ventana de incógnito registra otra cuenta ficticia, por ejemplo `colaborador@example.test`, e inicia sesión. La cuenta todavía no puede aceptar invitaciones.
-3. Para simular únicamente en la base de pruebas una identidad verificada, abre una segunda terminal PowerShell en la raíz y repite las primeras cinco líneas del bloque anterior. Ejecuta `node apps/api/scripts/verify-test-email.cjs colaborador@example.test`. El script rechaza otras bases y correos que no terminen en `@example.test`; no implementa la verificación real.
-4. En la ventana del propietario abre **Usuarios y colaboradores**, indica el correo ficticio, selecciona **Colaborador**, marca `organization:read` y crea la invitación. Copia el código local que aparece una sola vez; no se envía ningún mensaje.
-5. En la ventana de incógnito abre `http://localhost:5173/app/invitaciones`, introduce el código y acéptalo. En la ventana del propietario recarga la página de colaboradores: el nuevo miembro debe aparecer en la tabla.
-6. Usa el editor de permisos o los botones de suspensión y reactivación, confirma el cambio y vuelve a cargar la ventana del colaborador para comprobar el acceso. **Retirar** quita la membresía, pero conserva la cuenta. La actividad aparece al final de la página si el actor tiene permiso de auditoría.
+1. En Chrome abre `http://localhost:5173`, registra una cuenta ficticia única como `propietario-prueba@example.test` y acepta los consentimientos. Abre **Buzón local de pruebas**, busca el mensaje dirigido a esa cuenta, abre su enlace y pulsa **Verificar correo**. Inicia sesión y crea una organización de prueba.
+2. En una ventana de incógnito registra otra dirección ficticia única, por ejemplo `colaborador-prueba@example.test`. Abre `http://localhost:5173/buzon-local`, busca su mensaje de verificación, abre el enlace y confírmalo. Inicia sesión con esa cuenta.
+3. En la ventana del propietario abre **Usuarios y colaboradores**, indica el correo ficticio, selecciona **Colaborador**, marca `organization:read` y crea la invitación.
+4. En la ventana del colaborador abre el buzón local, busca su invitación, abre el enlace y acéptala. La cuenta debe entrar al espacio de la organización. El buzón solo muestra mensajes en memoria; no se envía ningún correo real.
+5. En **Perfil → Seguridad y sesiones** comprueba el estado del correo. Para probar recuperación, cierra sesión, selecciona **¿Olvidaste tu contraseña?**, solicita el enlace, ábrelo desde el buzón local y establece una nueva contraseña. Inicia sesión con la nueva contraseña.
+6. Como propietario, usa el editor de permisos o los botones de suspensión y reactivación. **Retirar** quita la membresía, pero conserva la cuenta. La actividad aparece al final de la página si el actor tiene permiso de auditoría.
 
-No marques cuentas reales como verificadas mediante este procedimiento. Al terminar, detén solamente el proceso de desarrollo de EventFlow con `Ctrl+C` en la terminal donde ejecutaste `npm run dev`; XAMPP permanece activo.
+Usa únicamente cuentas ficticias en este recorrido. El buzón local requiere desarrollo y las dos variables indicadas; sus mensajes se pierden al reiniciar el servidor y dejan de mostrarse tras 30 minutos. Al terminar, detén solamente el proceso de desarrollo de EventFlow con `Ctrl+C`; XAMPP permanece activo.
 
 Para comprobar también la administración global, registra primero `superadmin@example.test` usando esa misma instalación conectada a `eventflow_qr_test`. En phpMyAdmin, con una cuenta administradora local, ejecuta únicamente sobre la base de pruebas:
 
@@ -108,6 +111,14 @@ npm run test:e2e
 ```
 
 Las pruebas Playwright usan Google Chrome instalado y arrancan Vite temporalmente en el puerto 5173. Cubren rutas, consola, búsqueda, teclado, persistencia del tema y diseños de escritorio, tableta y móvil; las capturas se guardan en `apps/web/test-results/`, excluido de Git. Son verificaciones iniciales, no sustituyen una auditoría integral de accesibilidad.
+
+Para las pruebas de integración define `EVENTFLOW_TEST_DATABASE_URL` con la URL de `eventflow_qr_test` y `MAIL_TRANSPORT=local`; para Playwright con buzón activa también `LOCAL_MAILBOX_ENABLED=1` y fija `PUBLIC_APP_URL` al origen local de Vite. No se envían mensajes reales.
+
+El correo administrativo de la plataforma utiliza Nodemailer, con texto y HTML, límites persistentes por destinatario y hasta dos intentos. La tabla `TransactionalMail` guarda tipo, hash del destinatario, estado y número de intentos, sin guardar tokens ni contenido. El transporte SMTP institucional se configura mediante variables de entorno, exige TLS y permanece deshabilitado por defecto; necesita `MAIL_TRANSPORT=smtp`, `MAIL_REAL_SEND_ENABLED=1`, `MAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` y `SMTP_PASSWORD` en producción. Nunca guardes esos valores sensibles en Git. **No se ha probado ningún envío SMTP real.** Los reintentos se ejecutan en el proceso y no constituyen una cola duradera: un reinicio puede interrumpir la entrega.
+
+Los enlaces de correo utilizan `PUBLIC_APP_URL`, que debe coincidir con un origen permitido; en producción debe usar HTTPS. Los límites por IP usan la dirección observada por Express. Antes de instalar un proxy inverso hay que configurar de forma restringida y probar la identificación del cliente, sin confiar indiscriminadamente en cabeceras reenviadas.
+
+Los mensajes de eventos, QR y certificados mantienen el requisito separado de utilizar la cuenta autorizada del organizador de la misma organización; ese sistema todavía no está implementado.
 
 La prueba `database.integration.test.ts` solo se ejecuta si se define `EVENTFLOW_TEST_DATABASE_URL` con una URL cuyo host sea `127.0.0.1` y base `eventflow_qr_test`. Mantén la credencial fuera de Git. Sin esa variable la prueba se omite; no apunta automáticamente a la base de desarrollo.
 

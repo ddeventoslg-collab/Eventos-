@@ -166,6 +166,7 @@ model AuthThrottle {
 model EmailVerificationToken {
   id        String    @id @default(cuid())
   userId    String
+  targetEmail String? @db.VarChar(191)
   tokenHash String    @unique @db.VarChar(64)
   expiresAt DateTime
   usedAt    DateTime?
@@ -173,6 +174,19 @@ model EmailVerificationToken {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
+}
+
+model TransactionalMail {
+  id            String   @id @default(cuid())
+  kind          String   @db.VarChar(40)
+  recipientHash String   @db.VarChar(64)
+  status        String   @db.VarChar(20)
+  attempts      Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([createdAt])
+  @@index([recipientHash, createdAt])
 }
 
 model PasswordResetToken {

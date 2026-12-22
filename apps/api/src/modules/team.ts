@@ -2,7 +2,7 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { allowedOrigins } from "../config/env.js";
+import { allowedOrigins, env } from "../config/env.js";
 import { requireSession } from "../middlewares/session.js";
 import {
   canAssignRole,
@@ -17,6 +17,7 @@ import {
   verifyPassword,
 } from "../security/tokens.js";
 import { organizationScope } from "./organizations.js";
+import type { TransactionalMailer } from "../services/transactionalMail.js";
 
 const role = z.enum(memberRoles).refine((value) => value !== "OWNER");
 const grants = z
@@ -83,7 +84,7 @@ async function lockedActor(
   return current;
 }
 
-export function teamRouter(prisma: PrismaClient) {
+export function teamRouter(prisma: PrismaClient, mail: TransactionalMailer) {
   const router = Router({ mergeParams: true });
   async function auditDenied(
     actor: Actor,
@@ -222,7 +223,24 @@ export function teamRouter(prisma: PrismaClient) {
     "/invitations",
     organizationScope(prisma, "members:invite"),
     async (req, res, next) => {
-      if (process.env.NODE_ENV === "production") {
+      const localRequest =
+        ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.ip || "") &&
+        /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(req.get("host") || "");
+      const localAllowed =
+        (mail.localEnabled && localRequest) ||
+        (env.NODE_ENV === "test" && env.MAIL_TRANSPORT === "local");
+      if (
+        !localAllowed &&
+        !(
+          env.NODE_ENV === "production" &&
+          env.MAIL_TRANSPORT === "smtp" &&
+          env.MAIL_REAL_SEND_ENABLED === "1" &&
+          env.MAIL_FROM &&
+          env.SMTP_HOST &&
+          env.SMTP_USER &&
+          env.SMTP_PASSWORD
+        )
+      ) {
         res.status(503).json({
           error: "La entrega de invitaciones aún no está configurada.",
         });
@@ -271,12 +289,21 @@ export function teamRouter(prisma: PrismaClient) {
           });
           return item;
         });
+        const delivered = await mail.send(
+          "invitation",
+          parsed.data.email,
+          `${env.PUBLIC_APP_URL}/app/invitaciones#${token.token}`,
+        );
+        if (!delivered) {
+          res.status(503).json({ error: "No se pudo entregar la invitación." });
+          return;
+        }
         res
           .set("Cache-Control", "no-store")
           .status(201)
           .json({
             invitation: { id: invitation.id, expiresAt: invitation.expiresAt },
-            token: token.token,
+            ...(localAllowed ? { token: token.token } : {}),
           });
       } catch (error) {
         if (error instanceof Error && error.message === "TEAM_DENIED") {

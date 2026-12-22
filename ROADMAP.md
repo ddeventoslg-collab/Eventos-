@@ -18,7 +18,7 @@ Estado: implementada y verificada con las limitaciones descritas en `PROGRESS.md
 - 3.2 Gestión de sesiones y protección de rutas: implementada con renovación explícita y comprobaciones documentadas; ver `PROGRESS.md`.
 - 3.3 Organizaciones y espacios de trabajo: implementada y verificada con las limitaciones documentadas en `PROGRESS.md`.
 - 3.4 Usuarios, colaboradores, roles y permisos: implementada en el entorno local, con pruebas reales y las limitaciones descritas en `PROGRESS.md`.
-- 3.5 Recuperación de contraseña y verificación de correo: pendiente.
+- 3.5 Recuperación de contraseña y verificación de correo: implementada para pruebas locales; envío SMTP real pendiente de configuración y verificación autorizada. Ver `PROGRESS.md`.
 - 3.6 Autenticación con Google y Microsoft: pendiente.
 - 3.7 Auditoría de seguridad y pruebas integrales: pendiente.
 

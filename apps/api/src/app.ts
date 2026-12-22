@@ -14,15 +14,23 @@ import { authRouter } from "./modules/auth.js";
 import { organizationRouter } from "./modules/organizations.js";
 import { teamRouter, invitationRouter } from "./modules/team.js";
 import { platformRouter } from "./modules/platform.js";
+import { accountRecoveryRouter } from "./modules/accountRecovery.js";
+import { createTransactionalMail } from "./services/transactionalMail.js";
+import type { TransactionalMailer } from "./services/transactionalMail.js";
 
 export type DatabaseCheck = () => Promise<void>;
 
 export interface CreateAppOptions {
   databaseCheck: DatabaseCheck;
   prisma?: PrismaClient;
+  mailer?: TransactionalMailer;
 }
 
-export const createApp = ({ databaseCheck, prisma }: CreateAppOptions) => {
+export const createApp = ({
+  databaseCheck,
+  prisma,
+  mailer,
+}: CreateAppOptions) => {
   const app = express();
 
   app.disable("x-powered-by");
@@ -73,9 +81,34 @@ export const createApp = ({ databaseCheck, prisma }: CreateAppOptions) => {
     }
   });
 
-  if (prisma) app.use("/api/auth", authRouter(prisma));
-  if (prisma)
-    app.use("/api/organizations/:organizationId/team", teamRouter(prisma));
+  if (prisma) {
+    const mail = mailer ?? createTransactionalMail(prisma);
+    app.use("/api/auth", authRouter(prisma, mail));
+    app.use("/api/auth", accountRecoveryRouter(prisma, mail));
+    app.use(
+      "/api/organizations/:organizationId/team",
+      teamRouter(prisma, mail),
+    );
+    app.get("/api/dev/mailbox", (req, res) => {
+      const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(
+        req.ip || "",
+      );
+      const host = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(
+        req.get("host") || "",
+      );
+      if (!local || !host || req.get("X-EventFlow-Local-Mailbox") !== "1") {
+        res.status(404).end();
+        return;
+      }
+      if (!mail.localEnabled) {
+        res.status(204).end();
+        return;
+      }
+      res
+        .set("Cache-Control", "no-store")
+        .json({ messages: mail.localMessages() });
+    });
+  }
   if (prisma) app.use("/api/organizations", organizationRouter(prisma));
   if (prisma) app.use("/api/invitations", invitationRouter(prisma));
   if (prisma) app.use("/api/platform", platformRouter(prisma));

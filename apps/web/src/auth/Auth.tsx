@@ -1,10 +1,18 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, Navigate, Outlet, useNavigate } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Brand } from "../ui/Brand";
 import { currentUser } from "./api";
+import { LocalMailboxLink } from "./AccountFlows";
 
 export function Protected() {
+  const location = useLocation();
   const [state, setState] = useState<
     "loading" | "authenticated" | "unauthenticated" | "error"
   >("loading");
@@ -28,12 +36,38 @@ export function Protected() {
         No se pudo comprobar la sesión. Comprueba que la API esté disponible.
       </p>
     );
-  if (state === "unauthenticated")
-    return <Navigate to="/iniciar-sesion" replace />;
+  if (state === "unauthenticated") {
+    const invitation =
+      location.pathname === "/app/invitaciones" &&
+      /^#[\w-]{43}$/.test(location.hash)
+        ? location.hash.slice(1)
+        : "";
+    return (
+      <Navigate
+        to={
+          invitation
+            ? `/iniciar-sesion#invitacion=${invitation}`
+            : "/iniciar-sesion"
+        }
+        replace
+      />
+    );
+  }
   return <Outlet />;
 }
 export function RealAuthPage({ mode }: { mode: "login" | "register" }) {
   const navigate = useNavigate();
+  const [invitation] = useState(() => {
+    const match =
+      mode === "login"
+        ? window.location.hash.match(/^#invitacion=([\w-]{43})$/)
+        : null;
+    return match?.[1] ?? "";
+  });
+  useEffect(() => {
+    if (invitation)
+      window.history.replaceState(null, "", window.location.pathname);
+  }, [invitation]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
@@ -75,7 +109,10 @@ export function RealAuthPage({ mode }: { mode: "login" | "register" }) {
       };
       if (!response.ok)
         throw new Error(payload.error || "No se pudo completar la solicitud.");
-      if (mode === "login") navigate("/app", { replace: true });
+      if (mode === "login")
+        navigate(invitation ? `/app/invitaciones#${invitation}` : "/app", {
+          replace: true,
+        });
       else {
         setSuccess(true);
         setMessage(payload.message || "Cuenta creada.");
@@ -110,10 +147,10 @@ export function RealAuthPage({ mode }: { mode: "login" | "register" }) {
               : "Crea tu cuenta para comenzar."}
           </p>
           <div className="auth-notice">
-            Google y Microsoft estarán disponibles en una próxima subfase. La
-            verificación de correo está pendiente.
+            Google y Microsoft estarán disponibles en una próxima subfase.
           </div>
           {message && <p role={success ? "status" : "alert"}>{message}</p>}
+          {success && <LocalMailboxLink />}
           {!success && (
             <form onSubmit={submit}>
               {mode === "register" && (
@@ -202,6 +239,13 @@ export function RealAuthPage({ mode }: { mode: "login" | "register" }) {
               </>
             )}
           </div>
+          {mode === "login" && (
+            <p>
+              <Link to="/reenviar-verificacion">
+                Reenviar verificación de correo
+              </Link>
+            </p>
+          )}
         </main>
         <footer>© EventFlow QR · Creado para conectar personas</footer>
       </div>
