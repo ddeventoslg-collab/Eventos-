@@ -4,7 +4,7 @@ Plataforma web SaaS multi-organización para crear eventos, recibir inscripcione
 
 La implementación actual incluye la base técnica, la identidad visual, autenticación local y gestión de organizaciones. Los módulos de eventos, correos y certificados siguen pendientes de sus fases autorizadas.
 
-**Fase 3 en curso:** registro, verificación de correo, recuperación de contraseña y gestión de organizaciones y colaboradores están disponibles para pruebas locales. OAuth está implementado y probado con proveedores simulados; las conexiones reales con Google y Microsoft siguen pendientes de credenciales y verificación. Los envíos SMTP reales no se han verificado; no uses datos reales ni expongas esta versión a internet.
+**Fase 3 en curso:** registro, verificación de correo, recuperación de contraseña y gestión de organizaciones y colaboradores están disponibles para pruebas locales. La vinculación y el acceso a una cuenta existente con Google real fueron confirmados por el usuario y comprobados en MariaDB. Microsoft se ha probado con un proveedor simulado, pero la conexión real sigue pendiente. Los envíos SMTP reales no se han verificado; no uses datos reales ni expongas esta versión a internet.
 
 En **Perfil → Seguridad y sesiones** puedes consultar sesiones activas, renovar la actual, revocar una sesión, cerrar las demás o cerrar todas y revisar actividad. La renovación es explícita y cambia el token; reutilizar el token inmediatamente anterior revoca la sesión. Los inicios de sesión están sujetos a límites persistentes por cuenta y por IP en memoria. En producción se requiere HTTPS para los orígenes CORS y la cookie es Secure. La autorización por organización cubre solo las rutas de organizaciones implementadas.
 
@@ -138,7 +138,7 @@ Si 3306 está ocupado, identifica el proceso antes de cambiar puertos. Si MariaD
 
 ## OAuth y cuentas de correo conectadas
 
-El inicio de sesión OAuth solicita exclusivamente `openid`, `profile` y `email`. No se solicitan permisos de envío ni lectura de correo. Los botones permanecen deshabilitados si falta el identificador o secreto de cada proveedor. La implementación se ha probado con proveedores simulados, pero **no se ha verificado con Google ni Microsoft reales**.
+El inicio de sesión OAuth solicita exclusivamente `openid`, `profile` y `email`. No se solicitan permisos de envío ni lectura de correo. Los botones permanecen deshabilitados si falta el identificador o secreto de cada proveedor. Se verificaron con Google real la vinculación explícita y el acceso posterior a una cuenta existente; el registro nuevo con Google y la conexión real con Microsoft siguen pendientes de verificación.
 
 No se vinculan cuentas por coincidencia de correo. Para vincular o desvincular, inicia sesión y abre **Perfil → Seguridad y sesiones → Proveedores de acceso**; si la sesión tiene más de cinco minutos, vuelve a iniciar sesión. El servidor impide quitar el último método de acceso disponible. El registro nuevo exige aceptar los términos y el tratamiento de datos en la pantalla de registro.
 
@@ -167,6 +167,8 @@ Fuentes oficiales: [configuración del cliente Google](https://developers.google
 4. En **Overview**, copia **Application (client) ID** a `MICROSOFT_CLIENT_ID` en `apps/api/.env` y utiliza `MICROSOFT_TENANT_ID=common` para admitir cuentas personales y organizativas.
 5. En **Certificates & secrets → Client secrets**, crea un secreto y copia su **Value** directamente a `MICROSOFT_CLIENT_SECRET` en el archivo local. Guarda el valor cuando se muestre; no lo publiques ni lo compartas por chat.
 6. Conserva `MICROSOFT_REDIRECT_URI=http://localhost:3000/api/auth/microsoft/callback`. Para esta fase solo se solicitan `openid`, `profile` y `email`; no agregues `Mail.Send` ni permisos de lectura. Algunas instituciones exigen consentimiento administrativo.
+
+Elige **Web**, no SPA: el callback pertenece al backend. Usa el **Value** del secreto, no su identificador; Microsoft solo lo muestra al crearlo. El flujo usa el endpoint v2.0 y no requiere agregar `User.Read` para obtener un ID token. No habilites implicit grant ni agregues permisos de Graph para esta prueba de identidad.
 
 Fuentes oficiales: [registro de aplicaciones de Microsoft](https://learn.microsoft.com/en-us/graph/auth-register-app-v2) y [flujo de autorización con PKCE](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow).
 
