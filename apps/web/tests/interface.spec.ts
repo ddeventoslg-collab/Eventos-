@@ -104,6 +104,20 @@ const routes = [
   "/ruta-inexistente",
 ];
 
+test("informa de un error de configuración OAuth al acceder o vincular", async ({
+  page,
+}) => {
+  for (const path of ["/iniciar-sesion", "/app/perfil"]) {
+    await page.goto(`${path}?oauth=configuracion`);
+    await expect(
+      page.getByText(
+        "No se pudo conectar con el proveedor: revisa la configuración de la aplicación.",
+      ),
+    ).toBeVisible();
+    await expect(page).not.toHaveURL(/oauth=configuracion/);
+  }
+});
+
 test("todas las rutas muestran un título y no producen errores de consola", async ({
   page,
 }) => {

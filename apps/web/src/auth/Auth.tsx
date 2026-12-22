@@ -74,9 +74,11 @@ export function RealAuthPage({ mode }: { mode: "login" | "register" }) {
     const result = new URLSearchParams(window.location.search).get("oauth");
     return result === "cancelado"
       ? "Acceso con proveedor cancelado."
-      : result === "error"
-        ? "No se pudo iniciar sesión. Si ya tienes cuenta, accede y vincula el proveedor desde tu perfil; para crear una cuenta acepta los consentimientos en Registro."
-        : "";
+      : result === "configuracion"
+        ? "No se pudo conectar con el proveedor: revisa la configuración de la aplicación."
+        : result === "error"
+          ? "No se pudo iniciar sesión. Si ya tienes cuenta, accede y vincula el proveedor desde tu perfil; para crear una cuenta acepta los consentimientos en Registro."
+          : "";
   });
   const [success, setSuccess] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);

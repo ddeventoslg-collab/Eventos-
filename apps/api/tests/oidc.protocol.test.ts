@@ -7,6 +7,7 @@ import {
   isGoogleAuthoritativeEmail,
   validateMicrosoftKeyScope,
 } from "../src/services/oidc.js";
+import { oauthFailureCategory } from "../src/services/oauthDiagnostics.js";
 
 describe("validaciones OIDC con proveedor local simulado", () => {
   let server: Server;
@@ -40,6 +41,12 @@ describe("validaciones OIDC con proveedor local simulado", () => {
       req.on("end", () => {
         const params = new URLSearchParams(body);
         const code = params.get("code") || "";
+        if (code === "invalid-client") {
+          res
+            .writeHead(401, { "content-type": "application/json" })
+            .end(JSON.stringify({ error: "invalid_client" }));
+          return;
+        }
         if (
           used.has(code) ||
           params.get("code_verifier") !== verifier ||
@@ -175,6 +182,14 @@ describe("validaciones OIDC con proveedor local simulado", () => {
         keys: [keys.keys[0], keys.keys[0]],
       }),
     ).toThrow();
+  });
+  it("clasifica el rechazo del cliente sin propagar la respuesta del proveedor", async () => {
+    try {
+      await exchange("invalid-client");
+      throw new Error("El proveedor debía rechazar el cliente.");
+    } catch (error) {
+      expect(oauthFailureCategory(error)).toBe("invalid_client");
+    }
   });
   it("solo considera autoritativo el correo Gmail o de Workspace", () => {
     expect(isGoogleAuthoritativeEmail("persona@gmail.com", undefined)).toBe(

@@ -81,11 +81,14 @@ export function OAuthManagement() {
     microsoft: false,
   });
   const [identities, setIdentities] = useState<Identity[]>([]);
-  const [error, setError] = useState(() =>
-    new URLSearchParams(window.location.search).get("oauth") === "error"
-      ? "No se pudo vincular el proveedor."
-      : "",
-  );
+  const [error, setError] = useState(() => {
+    const result = new URLSearchParams(window.location.search).get("oauth");
+    return result === "configuracion"
+      ? "No se pudo conectar con el proveedor: revisa la configuración de la aplicación."
+      : result === "error"
+        ? "No se pudo vincular el proveedor."
+        : "";
+  });
   const [notice, setNotice] = useState(() => {
     const result = new URLSearchParams(window.location.search).get("oauth");
     return result === "vinculado"

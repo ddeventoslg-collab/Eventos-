@@ -153,6 +153,8 @@ Microsoft no garantiza que su campo de correo demuestre la propiedad del buzón.
 5. En **Clients**, crea un cliente OAuth de tipo **Web application**. Agrega el origen `http://localhost:5173` y la URI de redirección exacta `http://localhost:3000/api/auth/google/callback`.
 6. Copia el **Client ID** y el **Client Secret** directamente a `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` en `apps/api/.env`; conserva `GOOGLE_REDIRECT_URI=http://localhost:3000/api/auth/google/callback`. No compartas el secreto en el chat ni lo subas a Git.
 
+Si Google rechaza la configuración del cliente, revisa que el identificador y el secreto completos correspondan al mismo cliente OAuth web y reinicia los servidores de EventFlow para cargar el archivo. El backend registra solo categorías y etapas del error, nunca la respuesta del proveedor, las credenciales, el código ni los tokens.
+
 Fuentes oficiales: [configuración del cliente Google](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) y [OpenID Connect de Google](https://developers.google.com/identity/openid-connect/openid-connect).
 
 ### Preparación de Microsoft

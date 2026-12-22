@@ -1,5 +1,7 @@
 # Changelog
 
+- OAuth: se informa por separado del rechazo de credenciales del cliente y se añaden diagnósticos de etapa sin registrar datos sensibles. La configuración corregida dejó de recibir `invalid_client`; la verificación de acceso real sigue pendiente.
+
 ## [0.3.6 en curso] — Acceso con proveedores
 
 - Inicio y vinculación OIDC de Google y Microsoft con PKCE, state, nonce y validación de firmas; integración con sesiones existentes y prevención de vinculación por correo.

@@ -22,6 +22,7 @@ import type {
   Provider,
 } from "../services/oidc.js";
 import type { TransactionalMailer } from "../services/transactionalMail.js";
+import { oauthFailureCategory } from "../services/oauthDiagnostics.js";
 
 type Attempt = OidcAttempt & {
   browserHash: string;
@@ -338,12 +339,16 @@ export function oauthRouter(
       typeof browser !== "string" ||
       !matchesToken(browser, attempt.browserHash)
     ) {
+      console.error("[OAuth] callback rechazado", {
+        stage: "state_or_browser",
+        category: "invalid_or_expired",
+      });
       res.status(400).send("Solicitud de autenticación inválida o vencida.");
       return;
     }
     attempts.delete(state);
     res.clearCookie(browserCookie, transientCookie);
-    const failure = `${env.PUBLIC_APP_URL}${attempt.link ? "/app/perfil" : "/iniciar-sesion"}?oauth=error`;
+    const failurePath = `${env.PUBLIC_APP_URL}${attempt.link ? "/app/perfil" : "/iniciar-sesion"}`;
     if (typeof req.query.error === "string") {
       await auditFailure(
         provider.data,
@@ -355,6 +360,7 @@ export function oauthRouter(
       );
       return;
     }
+    let stage: "exchange" | "confirmation" | "persistence" = "exchange";
     try {
       const callback = new URL(
         provider.data === "google"
@@ -364,6 +370,7 @@ export function oauthRouter(
       const rawQuery = req.originalUrl.split("?")[1] || "";
       callback.search = rawQuery;
       const identity = await adapter.exchange(provider.data, callback, attempt);
+      stage = "confirmation";
       const dbProvider = providerValue(provider.data);
       if (provider.data === "google" && !identity.emailVerified)
         throw new Error("DENIED");
@@ -417,6 +424,7 @@ export function oauthRouter(
           return;
         }
       }
+      stage = "persistence";
       const result = await prisma.$transaction(
         async (tx) => {
           const existing = await tx.authIdentity.findUnique({
@@ -561,13 +569,20 @@ export function oauthRouter(
             : `${env.PUBLIC_APP_URL}/app`,
         );
     } catch (error) {
-      void error;
+      const category = oauthFailureCategory(error);
+      console.error("[OAuth] callback fallido", {
+        provider: provider.data,
+        stage,
+        category,
+      });
       await auditFailure(
         provider.data,
         attempt.link ? "auth.oauth_link_failed" : "auth.oauth_login_failed",
         attempt.link?.userId,
       );
-      res.redirect(failure);
+      res.redirect(
+        `${failurePath}?oauth=${category === "invalid_client" ? "configuracion" : "error"}`,
+      );
     }
   });
   router.post(
