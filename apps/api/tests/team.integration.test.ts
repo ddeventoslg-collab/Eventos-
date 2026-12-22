@@ -188,6 +188,39 @@ describe.skipIf(!prisma)("colaboradores en MariaDB de pruebas", () => {
     ).toBe(200);
     expect(
       (
+        await owner
+          .patch(`${base}/members/${member.id}`)
+          .set("Origin", origin)
+          .send({
+            role: "ACCREDITATION_OPERATOR",
+            permissions: ["organization:read", "qr:scan"],
+            isActive: true,
+          })
+      ).status,
+    ).toBe(204);
+    expect((await recipient.get(`${base}/members`)).status).toBe(404);
+    expect(
+      (
+        await recipient
+          .patch(`/api/organizations/${org.body.organization.id}`)
+          .set("Origin", origin)
+          .send({ name: "Cambio no autorizado" })
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await owner
+          .patch(`${base}/members/${member.id}`)
+          .set("Origin", origin)
+          .send({
+            role: "COLLABORATOR",
+            permissions: ["organization:read"],
+            isActive: true,
+          })
+      ).status,
+    ).toBe(204);
+    expect(
+      (
         await recipient
           .patch(`${base}/members/${member.id}`)
           .set("Origin", origin)

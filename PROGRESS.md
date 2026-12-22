@@ -8,15 +8,21 @@ Fases 1 y 2 implementadas. Fase 3 autorizada y en curso; no está lista para uso
 
 - 3.1: registro e inicio de sesión tradicionales, cierre y sesión básica implementados y verificados contra `eventflow_qr_test` y Chrome.
 - 3.2: gestión de sesiones y protección de rutas implementadas.
-- 3.3: organizaciones y espacios de trabajo implementados y verificados; no avanzar a 3.4 sin autorización.
-- 3.4: usuarios, colaboradores, roles y permisos, en curso; administración global de superadministrador y verificaciones finales pendientes.
+- 3.3: organizaciones y espacios de trabajo implementados y verificados.
+- 3.4: usuarios, colaboradores, roles y permisos implementados y verificados en entorno local, con las limitaciones señaladas abajo.
 - 3.5: recuperación de contraseña y verificación de correo, pendiente.
 - 3.6: autenticación con Google y Microsoft, pendiente.
 - 3.7: auditoría de seguridad y pruebas integrales, pendiente.
 
 ## Fase 3 — avance parcial
 
-- 3.4 en curso: se implementaron listas y cambios de membresía, invitaciones locales, roles organizacionales, permisos explícitos, aceptación solo con correo verificado, transferencia con confirmación y auditoría. La administración global de superadministrador sigue pendiente; no se declara cerrada la subfase.
+- Cierre local de 3.4: se agregó superadministrador independiente de membresías, supervisión paginada, suspensión y reactivación, revocación de sesiones de usuarios suspendidos, control del registro y auditoría global. El registro y las invitaciones no conceden el rol; la asignación inicial requiere intervención administrativa fuera de la aplicación. No se ha preparado para producción.
+- Después de la reparación de Aria comunicada por el usuario, la conexión TCP y Prisma respondieron; `mysqlcheck --check` informó OK en las 13 tablas existentes de cada base antes de la nueva migración. Prisma no detectó diferencias entre el esquema real y el modelo en ninguna de las dos bases. Estas comprobaciones no equivalen a una auditoría completa de integridad lógica ni validan todas las bases o tablas del sistema.
+- Las copias `storage/eventflow_qr_before_superadmin_20261221_190023.sql` y `storage/eventflow_qr_test_before_superadmin_20261221_191238.sql` finalizaron correctamente antes de aplicar `20261221190000_platform_administration` en desarrollo y pruebas. Las seis migraciones figuran aplicadas en ambas bases. No se ha ensayado la restauración de las copias.
+- Verificaciones recientes: 19/19 pruebas Vitest con `eventflow_qr_test` y 9/9 Playwright con Chrome; formato, lint, tipos y compilación aprobados. El recorrido de aceptación usa una cuenta ficticia marcada como verificada exclusivamente en pruebas. La comprobación concurrente enfrenta transferencia de propiedad y suspensión global.
+- El 21 de diciembre, `npm audit` volvió a reportar cuatro entradas altas (`prisma`, `@prisma/config`, `deepmerge-ts`, `effect`), también con `--omit=dev`; propone Prisma 7.10.1, una actualización principal no aplicada ni probada. Continúan pendientes la posible revocación preventiva ante renovación simultánea y la recuperación y verificación reales de correo. El superadministrador puede reactivar organizaciones suspendidas; el propietario todavía no dispone de interfaz propia para restaurar las archivadas. No se han enviado correos ni implementado OAuth.
+
+- Avance anterior de 3.4: se implementaron listas y cambios de membresía, invitaciones locales, roles organizacionales, permisos explícitos, aceptación solo con correo verificado, transferencia con confirmación y auditoría.
 - La migración `20261210180000_collaborators` se aplicó en desarrollo y pruebas durante la sesión anterior, tras la copia `storage/eventflow_qr_before_34_20261210_152422.sql`. El volcado tiene marcador de terminación y está excluido de Git; su restauración no se ha probado.
 - En la sesión anterior pasaron 16/16 pruebas Vitest contra MariaDB y el recorrido Playwright de invitación/suspensión; una ejecución conjunta mostró un fallo en el recorrido de organizaciones, pendiente de diagnóstico. Esas ejecuciones preceden los últimos cambios y deben repetirse.
 - En la sesión actual pasaron formato, lint, tipos y compilación; también pasaron las dos pruebas unitarias nuevas de permisos. La suite completa obtuvo 9 aprobadas y 7 fallidas porque Prisma no pudo conectar a `127.0.0.1:3306`. Las 6 pruebas visuales Playwright con API simulada pasaron; el recorrido real y las integraciones deben repetirse cuando MariaDB responda.

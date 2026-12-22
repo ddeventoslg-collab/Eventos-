@@ -47,6 +47,15 @@ export function authRouter(prisma: PrismaClient) {
       return;
     }
     try {
+      const settings = await prisma.platformSetting.findUnique({
+        where: { id: "global" },
+      });
+      if (settings && !settings.registrationEnabled) {
+        res
+          .status(403)
+          .json({ error: "El registro está deshabilitado temporalmente." });
+        return;
+      }
       const data = parsed.data;
       const passwordHash = await hashPassword(data.password);
       await prisma.user.create({

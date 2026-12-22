@@ -1,10 +1,11 @@
 # Changelog
 
-## [0.3.4 en curso] — Colaboradores y permisos
+## [0.3.4] — Colaboradores y permisos
 
 - Añadida gestión organizacional de membresías, permisos explícitos, invitaciones locales de un solo uso, transferencia y registros administrativos.
-- La aceptación exige correo verificado; la verificación real corresponde a 3.5. La administración global de superadministrador está pendiente.
-- La migración de colaboradores se aplicó tras una copia local; la restauración de la copia sigue sin probarse. Las verificaciones finales se detallan en `PROGRESS.md`.
+- La aceptación exige correo verificado; la verificación real corresponde a 3.5.
+- Rol global independiente, supervisión paginada, administración de estados, control del registro y auditoría; los propietarios están protegidos y la suspensión revoca sesiones.
+- Las migraciones aditivas se aplicaron en desarrollo y pruebas después de copias locales. Las restauraciones aún no se han probado; los resultados están en `PROGRESS.md`.
 
 ## [0.3.3] — Organizaciones y espacios de trabajo
 

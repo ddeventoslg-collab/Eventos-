@@ -512,7 +512,21 @@ export function teamRouter(prisma: PrismaClient) {
           res.status(403).json({ error: "No se pudo confirmar la operación." });
           return;
         }
+        const candidate = await prisma.organizationMember.findFirst({
+          where: {
+            id: parsed.data.memberId,
+            organizationId: actor.organizationId,
+          },
+          select: { userId: true },
+        });
+        if (!candidate) {
+          res
+            .status(403)
+            .json({ error: "No se pudo transferir la propiedad." });
+          return;
+        }
         const result = await prisma.$transaction(async (tx) => {
+          await tx.$queryRaw`SELECT id FROM User WHERE id = ${candidate.userId} FOR UPDATE`;
           await tx.$queryRaw`SELECT id FROM Organization WHERE id = ${actor.organizationId} FOR UPDATE`;
           const source = await tx.organizationMember.findUnique({
             where: {
@@ -526,6 +540,7 @@ export function teamRouter(prisma: PrismaClient) {
           const target = await tx.organizationMember.findFirst({
             where: {
               id: parsed.data.memberId,
+              userId: candidate.userId,
               organizationId: actor.organizationId,
               isActive: true,
               user: { isActive: true },

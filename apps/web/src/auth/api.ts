@@ -3,6 +3,7 @@ export interface User {
   displayName: string | null;
   email: string;
   emailVerifiedAt: string | null;
+  isSuperAdmin?: boolean;
 }
 export async function currentUser(): Promise<User | null> {
   const response = await fetch("/api/auth/me", {

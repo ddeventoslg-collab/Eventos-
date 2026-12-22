@@ -152,6 +152,15 @@ export function AppShell() {
                   ))}
               </div>
             ))}
+            {user?.isSuperAdmin && (
+              <NavLink
+                to="/app/plataforma"
+                className="nav-link"
+                onClick={() => setMobileOpen(false)}
+              >
+                <span>Administración global</span>
+              </NavLink>
+            )}
           </nav>
         </div>
         <div className="sidebar-bottom">

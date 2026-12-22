@@ -156,6 +156,12 @@ export function organizationRouter(prisma: PrismaClient) {
     try {
       const userId = res.locals.auth.user.id as string;
       const organization = await prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM User WHERE id = ${userId} FOR UPDATE`;
+        const currentUser = await tx.user.findUnique({
+          where: { id: userId },
+          select: { isActive: true },
+        });
+        if (!currentUser?.isActive) throw new Error("USER_INACTIVE");
         const item = await tx.organization.create({ data: parsed.data });
         await tx.organizationMember.create({
           data: { organizationId: item.id, userId, role: "OWNER" },
@@ -175,6 +181,10 @@ export function organizationRouter(prisma: PrismaClient) {
         .status(201)
         .json({ organization: { ...organization, role: "OWNER" } });
     } catch (error) {
+      if (error instanceof Error && error.message === "USER_INACTIVE") {
+        res.status(403).json({ error: "Cuenta no disponible." });
+        return;
+      }
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === "P2002"

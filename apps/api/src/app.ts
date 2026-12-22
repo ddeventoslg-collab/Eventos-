@@ -13,6 +13,7 @@ import type { PrismaClient } from "@prisma/client";
 import { authRouter } from "./modules/auth.js";
 import { organizationRouter } from "./modules/organizations.js";
 import { teamRouter, invitationRouter } from "./modules/team.js";
+import { platformRouter } from "./modules/platform.js";
 
 export type DatabaseCheck = () => Promise<void>;
 
@@ -46,7 +47,9 @@ export const createApp = ({ databaseCheck, prisma }: CreateAppOptions) => {
     "/api",
     rateLimit({
       windowMs: 15 * 60 * 1000,
-      limit: 100,
+      // El shell y la administración cargan varios recursos por pantalla;
+      // la autenticación y las operaciones sensibles tienen límites adicionales.
+      limit: 600,
       standardHeaders: "draft-8",
       legacyHeaders: false,
       message: {
@@ -75,6 +78,7 @@ export const createApp = ({ databaseCheck, prisma }: CreateAppOptions) => {
     app.use("/api/organizations/:organizationId/team", teamRouter(prisma));
   if (prisma) app.use("/api/organizations", organizationRouter(prisma));
   if (prisma) app.use("/api/invitations", invitationRouter(prisma));
+  if (prisma) app.use("/api/platform", platformRouter(prisma));
 
   app.use((_request, response) => {
     response.status(404).json({ error: "Ruta no encontrada." });

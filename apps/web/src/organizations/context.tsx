@@ -84,9 +84,12 @@ export function WorkspaceGuard() {
   const parentContext = useOutletContext();
   if (
     !active &&
-    !["/app/organizaciones/nueva", "/app/perfil", "/app/invitaciones"].includes(
-      location.pathname,
-    )
+    ![
+      "/app/organizaciones/nueva",
+      "/app/perfil",
+      "/app/invitaciones",
+      "/app/plataforma",
+    ].includes(location.pathname)
   )
     return <Navigate to="/app/organizaciones/nueva" replace />;
   return <Outlet context={parentContext} />;

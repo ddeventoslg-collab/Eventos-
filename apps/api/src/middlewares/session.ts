@@ -15,6 +15,7 @@ export const publicUser = {
   displayName: true,
   email: true,
   emailVerifiedAt: true,
+  isSuperAdmin: true,
 } as const;
 
 export function requireSession(prisma: PrismaClient): RequestHandler {

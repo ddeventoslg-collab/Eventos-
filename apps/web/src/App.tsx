@@ -9,6 +9,7 @@ import { SecurityPage } from "./pages/SecurityPage";
 import { OrganizationProvider, WorkspaceGuard } from "./organizations/context";
 import { OrganizationForm } from "./organizations/OrganizationPage";
 import { TeamRoute, AcceptInvitation } from "./organizations/TeamPage";
+import { PlatformPage } from "./pages/PlatformPage";
 
 export function App() {
   return (
@@ -60,6 +61,7 @@ export function App() {
                   ))}
                 <Route path="/app/perfil" element={<SecurityPage />} />
                 <Route path="/app/usuarios" element={<TeamRoute />} />
+                <Route path="/app/plataforma" element={<PlatformPage />} />
                 <Route
                   path="/app/invitaciones"
                   element={<AcceptInvitation />}

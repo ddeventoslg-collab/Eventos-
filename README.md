@@ -4,13 +4,15 @@ Plataforma web SaaS multi-organización para crear eventos, recibir inscripcione
 
 La implementación actual incluye la base técnica, la identidad visual, autenticación local y gestión de organizaciones. Los módulos de eventos, correos y certificados siguen pendientes de sus fases autorizadas.
 
-**Fase 3 en curso:** el registro, acceso por correo y espacios de organización están disponibles. La gestión de colaboradores está en desarrollo; la verificación de correo, recuperación, OAuth y la administración global de superadministrador siguen pendientes. No uses datos reales ni expongas esta versión a internet.
+**Fase 3 en curso:** el registro, acceso por correo, espacios de organización y gestión de colaboradores están disponibles en el entorno local. La verificación de correo, recuperación y OAuth siguen pendientes. No uses datos reales ni expongas esta versión a internet.
 
 En **Perfil → Seguridad y sesiones** puedes consultar sesiones activas, renovar la actual, revocar una sesión, cerrar las demás o cerrar todas y revisar actividad. La renovación es explícita y cambia el token; reutilizar el token inmediatamente anterior revoca la sesión. Los inicios de sesión están sujetos a límites persistentes por cuenta y por IP en memoria. En producción se requiere HTTPS para los orígenes CORS y la cookie es Secure. La autorización por organización cubre solo las rutas de organizaciones implementadas.
 
 Al iniciar sesión sin membresías activas, crea una organización con nombre e identificador único. El selector superior permite crear otra, cambiar la activa o editarla. Cada pestaña mantiene su selección por separado; el servidor valida cada acceso. En configuración puedes cargar un PNG, JPEG o WebP de hasta 300 KB después de crearla, y el propietario puede archivarla. El correo de contacto no es un remitente autorizado.
 
-La sección **Usuarios y colaboradores** permite administrar membresías y preparar invitaciones locales. Estas no envían correos y solo se pueden aceptar con una cuenta del destinatario cuyo correo esté verificado. La verificación real todavía no existe; la aceptación se comprueba únicamente con cuentas ficticias en `eventflow_qr_test`. El rol global de superadministrador y su administración no están implementados. Los permisos de eventos y envíos son reservas para módulos futuros, no habilitan esas funciones.
+La sección **Usuarios y colaboradores** permite administrar membresías y preparar invitaciones locales. Estas no envían correos y solo se pueden aceptar con una cuenta del destinatario cuyo correo esté verificado. La verificación real todavía no existe; la aceptación se comprueba únicamente con cuentas ficticias en `eventflow_qr_test`. Los permisos de eventos y envíos son reservas para módulos futuros, no habilitan esas funciones.
+
+El rol global de superadministrador es independiente de las membresías: permite supervisar organizaciones, suspender o reactivar usuarios y organizaciones, controlar el registro público y consultar la auditoría global. El servidor impide suspender una cuenta propietaria o superadministradora; al suspender otra cuenta revoca sus sesiones. El registro y las invitaciones nunca conceden este rol. Su asignación inicial es una operación administrativa explícita sobre la base de datos, sin interfaz pública para conceder privilegios. El acceso global requiere una sesión válida y se valida de nuevo en el servidor. Antes de usarlo fuera del entorno local se requieren controles de aprovisionamiento y autenticación reforzada adecuados.
 
 ## Tecnologías
 
@@ -85,6 +87,15 @@ npm.cmd run dev
 
 No marques cuentas reales como verificadas mediante este procedimiento. Al terminar, detén solamente el proceso de desarrollo de EventFlow con `Ctrl+C` en la terminal donde ejecutaste `npm run dev`; XAMPP permanece activo.
 
+Para comprobar también la administración global, registra primero `superadmin@example.test` usando esa misma instalación conectada a `eventflow_qr_test`. En phpMyAdmin, con una cuenta administradora local, ejecuta únicamente sobre la base de pruebas:
+
+```sql
+UPDATE eventflow_qr_test.User SET isSuperAdmin = 1
+WHERE email = 'superadmin@example.test' AND isActive = 1;
+```
+
+Inicia sesión con esa cuenta ficticia y abre **Administración global** en el menú. Puedes consultar las organizaciones, usuarios y auditoría, y probar las opciones confirmando los cambios. Una cuenta ordinaria recibe una respuesta 403 de los endpoints globales. Al terminar, devuelve el campo a `0` con la misma consulta y el mismo correo ficticio. Esta asignación controlada no verifica el correo ni crea una vía de promoción desde la aplicación.
+
 ## Calidad
 
 ```bash
@@ -102,7 +113,7 @@ La prueba `database.integration.test.ts` solo se ejecuta si se define `EVENTFLOW
 
 La copia SQL previa a la migración se guardó en `storage/`, excluido de Git. Contiene información potencialmente sensible: mantén acceso restringido y realiza una prueba de restauración en una base aislada antes de confiar en ella como recuperación.
 
-El 10 de diciembre la auditoría npm seguía reportando cuatro entradas altas en el árbol `prisma → @prisma/config → deepmerge-ts/effect`. La solución propuesta por npm requiere migrar de Prisma 6 a 7; la [guía oficial de actualización](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v7) indica cambios en configuración y adaptadores. Esta actualización y su compatibilidad con MariaDB deben probarse de forma aislada antes de aplicarse. No se ejecutó `npm audit fix --force`.
+El 21 de diciembre `npm audit` reportó cuatro entradas altas en el árbol `prisma → @prisma/config → deepmerge-ts/effect`, también al usar `--omit=dev`. Propuso Prisma 7.10.1; la [guía oficial de actualización](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v7) indica cambios en configuración y adaptadores. Esta actualización principal y su compatibilidad con MariaDB deben probarse de forma aislada antes de aplicarse. No se ejecutó `npm audit fix --force`.
 
 Revisión de 3.2: las cuatro entradas incluyen dos paquetes intermediarios (`prisma`, `@prisma/config`) y los paquetes transitivos `deepmerge-ts` y `effect`. [GHSA-ggr8-5vv4-36mx](https://github.com/advisories/GHSA-ggr8-5vv4-36mx) requiere objetos recursivos construidos para forzar agotamiento de pila; la aplicación no entrega objetos de solicitudes a la configuración CLI de Prisma. [GHSA-38f7-945m-qr2g](https://github.com/advisories/GHSA-38f7-945m-qr2g) afecta propagación de contexto en cargas concurrentes con Effect/RPC; no se identificó uso directo de RPC de Effect en el código de la aplicación. [GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw) afecta expresiones generadas por esquemas TemplateLiteral; no se identificó uso directo de esa API. Estas observaciones no demuestran ausencia de exposición transitiva. Como mitigación provisional, no procesar configuraciones Prisma de terceros, restringir la ejecución de la CLI y no exponer la aplicación en producción. Una migración mayor o sustitución forzada de transitivas requiere prueba de compatibilidad independiente.
 
