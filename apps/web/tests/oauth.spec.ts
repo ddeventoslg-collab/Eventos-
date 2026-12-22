@@ -120,3 +120,107 @@ test("registro y vinculación desde Chrome con proveedores simulados", async ({
     await prisma.$disconnect();
   }
 });
+
+test("cuenta con contraseña vincula Google explícitamente y accede sin duplicarse", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  const url = process.env.EVENTFLOW_TEST_DATABASE_URL;
+  test.skip(!url, "Requiere MariaDB de pruebas.");
+  const dest = new URL(url!);
+  if (dest.hostname !== "127.0.0.1" || dest.pathname !== "/eventflow_qr_test")
+    throw new Error("Base de pruebas no autorizada.");
+  const prisma = new PrismaClient({ datasources: { db: { url: url! } } });
+  const email = `local-google-${randomUUID()}@example.test`;
+  const subject = `google-${randomUUID()}`;
+  let base = "";
+  const adapter: OidcAdapter = {
+    configured: () => true,
+    authorizationUrl: async (_provider, attempt) =>
+      `${base}/mock-provider?state=${attempt.state}`,
+    exchange: async () => ({
+      subject,
+      email,
+      emailVerified: true,
+      emailAuthoritative: true,
+      name: "Persona ficticia",
+    }),
+  };
+  const wrapper = express();
+  wrapper.get("/mock-provider", (req, res) => {
+    const state = typeof req.query.state === "string" ? req.query.state : "";
+    res.redirect(
+      `/api/auth/google/callback?state=${encodeURIComponent(state)}&code=simulado`,
+    );
+  });
+  wrapper.use(
+    createApp({ prisma, oidcAdapter: adapter, databaseCheck: async () => {} }),
+  );
+  let server: Server | undefined;
+  try {
+    server = await new Promise<Server>((resolve) => {
+      const instance = wrapper.listen(0, "localhost", () => resolve(instance));
+    });
+    const address = server.address();
+    if (!address || typeof address === "string")
+      throw new Error("Servidor simulado no disponible.");
+    base = `http://localhost:${address.port}`;
+    for (const path of ["oauth/providers", "google/start", "google/link"]) {
+      await page.route(`**/api/auth/${path}`, (route) =>
+        route.continue({ url: `${base}/api/auth/${path}` }),
+      );
+    }
+    await page.goto("/registro");
+    await page.getByLabel("Nombre completo").fill("Persona ficticia");
+    await page.getByLabel("Correo electrónico").fill(email);
+    await page
+      .getByLabel("Contraseña", { exact: true })
+      .fill("Clave-ficticia-2026");
+    await page.getByLabel("Confirmar contraseña").fill("Clave-ficticia-2026");
+    await page.getByLabel("Acepto los términos y condiciones.").check();
+    await page.getByLabel("Acepto el tratamiento de datos.").check();
+    await page.getByRole("button", { name: "Crear cuenta" }).click();
+    await expect(page.getByRole("status")).toContainText(
+      "Si es posible crear la cuenta",
+    );
+    await page.getByRole("link", { name: "Iniciar sesión" }).click();
+    await page.getByRole("button", { name: "Continuar con Google" }).click();
+    await expect(page.getByRole("alert")).toContainText(
+      "No se pudo iniciar sesión",
+    );
+    expect(
+      await prisma.authIdentity.count({
+        where: { provider: "GOOGLE", providerAccountId: subject },
+      }),
+    ).toBe(0);
+    await page.getByLabel("Correo electrónico").fill(email);
+    await page.getByLabel("Contraseña").fill("Clave-ficticia-2026");
+    await page.getByRole("button", { name: "Iniciar sesión" }).click();
+    await expect(page).toHaveURL(/\/app/);
+    await page.goto("/app/perfil");
+    await page.getByRole("button", { name: "Vincular Google" }).click();
+    await expect(page.getByText("Proveedor vinculado.")).toBeVisible();
+    await expect(page.getByText("Google · Vinculado (1)")).toBeVisible();
+    const localUser = await prisma.user.findUniqueOrThrow({ where: { email } });
+    expect(
+      await prisma.authIdentity.count({
+        where: { userId: localUser.id, provider: "GOOGLE" },
+      }),
+    ).toBe(1);
+    await page.getByRole("button", { name: "Menú de perfil" }).click();
+    await page.getByRole("button", { name: "Cerrar sesión" }).click();
+    await page.getByRole("button", { name: "Continuar con Google" }).click();
+    await expect(page).toHaveURL(/\/app/);
+    const current = await page.evaluate(async () =>
+      (await fetch("/api/auth/me")).json(),
+    );
+    expect(current.user.id).toBe(localUser.id);
+    expect(await prisma.user.count({ where: { email } })).toBe(1);
+  } finally {
+    if (server)
+      await new Promise<void>((resolve, reject) =>
+        server!.close((error) => (error ? reject(error) : resolve())),
+      );
+    await prisma.$disconnect();
+  }
+});

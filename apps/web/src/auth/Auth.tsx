@@ -167,6 +167,13 @@ export function RealAuthPage({ mode }: { mode: "login" | "register" }) {
             privacyAccepted={privacyAccepted}
             invitation={invitation}
           />
+          {mode === "login" && (
+            <p>
+              Si ya tienes una cuenta con contraseña, inicia sesión y vincula el
+              proveedor desde Perfil → Seguridad y sesiones antes de usarlo para
+              acceder.
+            </p>
+          )}
           {mode === "register" && (
             <p>
               Para registrarte con un proveedor, acepta primero los dos

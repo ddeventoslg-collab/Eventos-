@@ -142,6 +142,8 @@ El inicio de sesión OAuth solicita exclusivamente `openid`, `profile` y `email`
 
 No se vinculan cuentas por coincidencia de correo. Para vincular o desvincular, inicia sesión y abre **Perfil → Seguridad y sesiones → Proveedores de acceso**; si la sesión tiene más de cinco minutos, vuelve a iniciar sesión. El servidor impide quitar el último método de acceso disponible. El registro nuevo exige aceptar los términos y el tratamiento de datos en la pantalla de registro.
 
+Si ya tienes una cuenta con contraseña, **Continuar con Google** no la vincula: primero accede con tu contraseña y pulsa **Vincular Google** en esa sección del perfil. Una vez vinculada, cierra sesión y podrás utilizar Google para acceder a la misma cuenta. La verificación del correo local sigue siendo necesaria para las operaciones que la exigen.
+
 Microsoft no garantiza que su campo de correo demuestre la propiedad del buzón. Para crear una cuenta nueva con Microsoft, y también con una cuenta Google cuyo correo no sea Gmail ni Google Workspace, EventFlow envía un enlace de confirmación que debe abrirse **en el mismo navegador** donde se inició el registro. Hasta esa confirmación no se crea la cuenta. El enlace vence en diez minutos. La prueba local usa el buzón de desarrollo; el SMTP real todavía no se ha probado. Si Microsoft no proporciona correo, no es posible crear una cuenta nueva con ese proveedor; se puede entrar por otro método y vincularlo desde el perfil.
 
 ### Preparación de Google

@@ -1,5 +1,6 @@
 # Changelog
 
+- OAuth: se distinguen internamente las condiciones de rechazo de persistencia y se aclara cómo vincular un proveedor a una cuenta con contraseña; no se vincula automáticamente por correo.
 - OAuth: se informa por separado del rechazo de credenciales del cliente y se añaden diagnósticos de etapa sin registrar datos sensibles. La configuración corregida dejó de recibir `invalid_client`; la verificación de acceso real sigue pendiente.
 
 ## [0.3.6 en curso] — Acceso con proveedores

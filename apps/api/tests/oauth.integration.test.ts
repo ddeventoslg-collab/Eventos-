@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import request from "supertest";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
 import type { OidcAdapter, OidcIdentity } from "../src/services/oidc.js";
 import { createTransactionalMail } from "../src/services/transactionalMail.js";
@@ -347,6 +347,26 @@ describe.skipIf(!prisma)("OAuth con proveedores simulados y MariaDB", () => {
       name: "Propietario",
     };
     identities.set("google-collision", collision);
+    const loginStart = await outsider
+      .post("/api/auth/google/start")
+      .set("Origin", origin)
+      .send({});
+    const loginState = new URL(loginStart.body.url).searchParams.get("state");
+    const diagnostic = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const rejectedLogin = await outsider
+        .get("/api/auth/google/callback")
+        .query({ state: loginState, code: "google-collision" });
+      expect(rejectedLogin.headers.location).toContain("oauth=error");
+      expect(diagnostic).toHaveBeenCalledWith("[OAuth] callback fallido", {
+        provider: "google",
+        stage: "persistence",
+        category: "denied",
+        reason: "consent_missing",
+      });
+    } finally {
+      diagnostic.mockRestore();
+    }
     const collisionStart = await outsider
       .post("/api/auth/google/start")
       .set("Origin", origin)
@@ -354,13 +374,29 @@ describe.skipIf(!prisma)("OAuth con proveedores simulados y MariaDB", () => {
     const collisionState = new URL(collisionStart.body.url).searchParams.get(
       "state",
     );
-    expect(
-      (
-        await outsider
-          .get("/api/auth/google/callback")
-          .query({ state: collisionState, code: "google-collision" })
-      ).headers.location,
-    ).toContain("oauth=error");
+    const duplicateDiagnostic = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    try {
+      expect(
+        (
+          await outsider
+            .get("/api/auth/google/callback")
+            .query({ state: collisionState, code: "google-collision" })
+        ).headers.location,
+      ).toContain("oauth=error");
+      expect(duplicateDiagnostic).toHaveBeenCalledWith(
+        "[OAuth] callback fallido",
+        {
+          provider: "google",
+          stage: "persistence",
+          category: "denied",
+          reason: "email_in_use",
+        },
+      );
+    } finally {
+      duplicateDiagnostic.mockRestore();
+    }
     expect(
       await prisma!.authIdentity.count({
         where: { userId: user.id, provider: "GOOGLE" },
@@ -385,6 +421,29 @@ describe.skipIf(!prisma)("OAuth con proveedores simulados y MariaDB", () => {
           .query({ state, code: "owner-link" })
       ).headers.location,
     ).toContain("oauth=vinculado");
+    expect(
+      await prisma!.authIdentity.count({
+        where: { userId: user.id, provider: "GOOGLE" },
+      }),
+    ).toBe(1);
+    expect(
+      (await owner.post("/api/auth/logout").set("Origin", origin).send({}))
+        .status,
+    ).toBe(204);
+    const linkedLogin = await owner
+      .post("/api/auth/google/start")
+      .set("Origin", origin)
+      .send({});
+    const linkedState = new URL(linkedLogin.body.url).searchParams.get("state");
+    expect(
+      (
+        await owner
+          .get("/api/auth/google/callback")
+          .query({ state: linkedState, code: "owner-link" })
+      ).headers.location,
+    ).toContain("/app");
+    expect((await owner.get("/api/auth/me")).body.user.id).toBe(user.id);
+    expect(await prisma!.user.count({ where: { email } })).toBe(1);
     expect(
       await prisma!.organizationMember.findUnique({
         where: {

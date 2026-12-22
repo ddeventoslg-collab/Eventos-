@@ -22,7 +22,11 @@ import type {
   Provider,
 } from "../services/oidc.js";
 import type { TransactionalMailer } from "../services/transactionalMail.js";
-import { oauthFailureCategory } from "../services/oauthDiagnostics.js";
+import {
+  OAuthDeniedError,
+  oauthDenialReason,
+  oauthFailureCategory,
+} from "../services/oauthDiagnostics.js";
 
 type Attempt = OidcAttempt & {
   browserHash: string;
@@ -451,11 +455,9 @@ export function oauthRouter(
               },
               select: { id: true },
             });
-            if (
-              !session ||
-              (existing && existing.userId !== attempt.link.userId)
-            )
-              throw new Error("DENIED");
+            if (!session) throw new OAuthDeniedError("link_session_invalid");
+            if (existing && existing.userId !== attempt.link.userId)
+              throw new OAuthDeniedError("identity_linked_elsewhere");
             if (!existing)
               await tx.authIdentity.create({
                 data: {
@@ -480,15 +482,14 @@ export function oauthRouter(
             const settings = await tx.platformSetting.findUnique({
               where: { id: "global" },
             });
-            if (
-              settings?.registrationEnabled === false ||
-              !attempt.consent ||
-              !identity.email ||
-              !identity.emailVerified
-            )
-              throw new Error("DENIED");
+            if (settings?.registrationEnabled === false)
+              throw new OAuthDeniedError("registration_disabled");
+            if (!attempt.consent) throw new OAuthDeniedError("consent_missing");
+            if (!identity.email) throw new OAuthDeniedError("email_missing");
+            if (!identity.emailVerified)
+              throw new OAuthDeniedError("email_unverified");
             if (await tx.user.findUnique({ where: { email: identity.email } }))
-              throw new Error("DENIED");
+              throw new OAuthDeniedError("email_in_use");
             user = await tx.user.create({
               data: {
                 email: identity.email,
@@ -516,7 +517,7 @@ export function oauthRouter(
             where: { id: user.id },
             select: { isActive: true },
           });
-          if (!current?.isActive) throw new Error("DENIED");
+          if (!current?.isActive) throw new OAuthDeniedError("user_inactive");
           const currentIdentity = await tx.authIdentity.findUnique({
             where: {
               provider_providerAccountId: {
@@ -527,7 +528,7 @@ export function oauthRouter(
             select: { userId: true },
           });
           if (!currentIdentity || currentIdentity.userId !== user.id)
-            throw new Error("DENIED");
+            throw new OAuthDeniedError("identity_changed");
           if (attempt.previousHash)
             await tx.session.updateMany({
               where: { tokenHash: attempt.previousHash, revokedAt: null },
@@ -574,6 +575,9 @@ export function oauthRouter(
         provider: provider.data,
         stage,
         category,
+        ...(oauthDenialReason(error)
+          ? { reason: oauthDenialReason(error) }
+          : {}),
       });
       await auditFailure(
         provider.data,
