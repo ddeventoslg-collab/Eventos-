@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
+  await page.route("**/api/organizations/*/forms", (route) =>
+    route.fulfill({ json: { forms: [], events: [] } }),
+  );
   await page.route("**/api/organizations/*/events*", (route) =>
     route.fulfill({
       json: {

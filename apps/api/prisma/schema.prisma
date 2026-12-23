@@ -296,10 +296,43 @@ model Event {
   organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   organizer          User         @relation("EventOrganizer", fields: [organizerId], references: [id], onDelete: Restrict)
   senderEmailAccount EmailAccount? @relation("EventSender", fields: [senderEmailId], references: [id], onDelete: SetNull)
+  forms              EventForm[]
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
 
   @@index([organizationId, status])
   @@index([organizerId])
   @@index([senderEmailId])
+  @@unique([organizationId, id])
+}
+
+model EventForm {
+  id             String        @id @default(cuid())
+  organizationId String
+  eventId        String
+  event          Event         @relation(fields: [organizationId, eventId], references: [organizationId, id], onDelete: Restrict)
+  title          String        @db.VarChar(160)
+  draft          Json
+  revision       Int           @default(1)
+  published      Int           @default(0)
+  versions       FormVersion[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([organizationId, id])
+  @@index([organizationId, eventId])
+}
+
+model FormVersion {
+  id             String    @id @default(cuid())
+  organizationId String
+  formId         String
+  form           EventForm @relation(fields: [organizationId, formId], references: [organizationId, id], onDelete: Restrict)
+  number         Int
+  revision       Int
+  definition     Json
+  createdAt      DateTime  @default(now())
+
+  @@unique([organizationId, formId, number])
+  @@unique([organizationId, formId, revision])
 }

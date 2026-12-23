@@ -1,5 +1,15 @@
 # EventFlow QR
 
+## Formularios personalizados en local
+
+1. En [Formularios](http://localhost:5173/app/formularios) selecciona un evento en borrador o publicado. También puedes abrir **Formularios del evento** desde su detalle.
+2. Pulsa **Crear formulario**. Personaliza el título, las instrucciones, los mensajes, los colores y las imágenes. Se admite el logotipo de la organización o uno específico del formulario.
+3. Elige el tipo y pulsa **Añadir elemento**. Para las selecciones escribe una opción por línea. Usa las flechas para ordenar, el icono de copia para duplicar y la papelera para quitar un elemento del borrador.
+4. **Vista previa** permite probar la validación y el mensaje de confirmación sin enviar ni almacenar respuestas. Guarda el borrador antes de salir o recargar. El guardado es manual.
+5. Pulsa **Publicar versión** y confirma. El historial permite revisar cada diseño anterior, aunque cambies el borrador. Esta publicación es interna. La recepción de inscripciones queda para la Fase 6.
+
+Se necesitan los permisos `events:read` y `forms:manage`. Se admiten hasta 100 elementos y 50 opciones por pregunta. Usa imágenes PNG, JPEG o WebP de hasta 295 KB cada una. El formulario completo codificado tiene un límite de 410 KB.
+
 **Motor oficial local** — MariaDB Community 11.4 LTS (11.4.14) en 127.0.0.1:3307. XAMPP se conserva como origen histórico. Consulta el [procedimiento de reversión](ARCHITECTURE.md#reversión-con-escrituras-posteriores).
 
 Plataforma web SaaS multi-organización para crear eventos, recibir inscripciones, controlar acreditaciones mediante QR, emitir certificados y enviar comunicaciones desde la cuenta autorizada del organizador.

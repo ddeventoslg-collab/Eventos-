@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import { Router, type RequestHandler } from "express";
 import sharp from "sharp";
 import { eventRouter } from "./events.js";
+import { formRouter } from "./forms.js";
 import { z } from "zod";
 import { allowedOrigins } from "../config/env.js";
 import { requireSession } from "../middlewares/session.js";
@@ -171,6 +172,12 @@ export function organizationRouter(prisma: PrismaClient) {
     next();
   });
   router.use(requireSession(prisma));
+  router.use(
+    "/:organizationId/forms",
+    organizationScope(prisma, "forms:manage"),
+    organizationScope(prisma, "events:read"),
+    formRouter(prisma),
+  );
   router.use("/:organizationId/events", eventRouter(prisma));
   router.get("/", async (_req, res, next) => {
     try {

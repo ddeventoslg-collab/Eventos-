@@ -1,5 +1,17 @@
 # Arquitectura
 
+## Formularios por evento
+
+La migración aditiva `20261223200000_forms` incorpora EventForm y FormVersion. Las claves externas compuestas incluyen organizationId desde la versión hasta el evento. La aplicación no cambia el evento de un formulario guardado. Se permiten varios formularios por evento. Los eventos finalizados o cancelados quedan en consulta.
+
+Las rutas privadas bajo `/api/organizations/:organizationId/forms` exigen sesión, membresía activa, `events:read` y `forms:manage`. GET lista los formularios y eventos de la organización. POST crea un borrador. GET y PUT sobre `/:id` consultan y actualizan el borrador. POST en `/:id/publish` requiere confirmación y el número de revisión guardado. GET en `/:id/versions/:number` recupera la copia publicada.
+
+El esquema Zod compartido por React y Express valida estructura, tipos, identificadores UUID, opciones, colores y tamaño. Las imágenes se decodifican en el servidor con límite de píxeles y se convierten a WebP sin conservar metadatos. Se reutiliza la imagen ya procesada si el borrador no la cambió. El orden corresponde al arreglo de elementos. Duplicar genera otro identificador.
+
+En cada escritura se bloquea la organización y se comprueban de nuevo la membresía y los permisos. La revisión del borrador aumenta al editar. Una edición obsoleta o una segunda publicación de la misma revisión devuelve HTTP 409. La publicación copia la definición completa a una fila nueva, incrementa la versión y registra la acción en AuditLog en la misma transacción. La API no ofrece operaciones de edición o borrado de versiones.
+
+La futura inscripción deberá referenciar el identificador de FormVersion dentro de la organización y validar las respuestas contra esa definición por identificador de pregunta. La vista previa actual es local al navegador y no transmite respuestas.
+
 ## Eventos de una organización
 
 La migración `20261223190000_event_details` amplía la tabla Event existente. Mantiene las claves, el organizador, el identificador público y las relaciones previas. La aplicación interpreta las horas en la zona de la organización al crear el evento, conserva esa zona al editar y almacena instantes UTC. La capacidad vacía representa aforo sin límite. MariaDB comprueba el orden de las fechas y que el aforo indicado sea positivo.

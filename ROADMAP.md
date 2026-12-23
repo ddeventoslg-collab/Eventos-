@@ -1,6 +1,6 @@
 # Roadmap
 
-**Fase 4 autorizada para desarrollo local.** MariaDB 11.4 LTS independiente en 3307 es el motor oficial. La subfase 3.7 queda abierta como deuda técnica. Se suspenden las correcciones de dependencias de Prisma.
+**Fase 5 autorizada para desarrollo local.** MariaDB 11.4 LTS independiente en 3307 es el motor oficial. La subfase 3.7 queda abierta como deuda técnica. Se suspenden las correcciones de dependencias de Prisma.
 
 ## Fase 1 — Configuración y arquitectura inicial
 
@@ -26,20 +26,28 @@ Estado: implementada y verificada con las limitaciones descritas en `PROGRESS.md
 
 ## Fase 4 — Gestión de eventos
 
+Completada. El usuario confirmó manualmente la creación, los filtros y la cancelación.
+
 - 4.1 Modelo ampliado, API por organización, permisos, ciclo de vida y auditoría transaccional.
 - 4.2 Panel, agenda próxima, búsqueda, filtros, detalle, edición y confirmaciones.
 - 4.3 Integración con MariaDB y pruebas de API y navegador. Resultados en PROGRESS.md.
 
+## Fase 5 — Formularios personalizados
+
+- Constructor por evento, 14 tipos de elementos, opciones, orden, obligatoriedad y vista previa.
+- Identidad gráfica, instrucciones, mensajes y texto del botón.
+- Borradores con control de revisiones, publicaciones independientes y consulta del historial.
+- Validación común, permisos de organización, auditoría y pruebas con MariaDB y Chrome. Ver PROGRESS.md.
+
 ## Fases posteriores (requieren autorización antes de iniciar)
 
-3. Formularios dinámicos.
-4. Inscripciones y participantes.
-5. Códigos QR.
-6. Acreditaciones y asistencias.
-7. Editor y emisión de certificados.
-8. Correos: cuentas conectadas Google/Microsoft, SMTP, colas y reintentos.
-9. Dashboard, reportes y exportaciones.
-10. Seguridad integral, rendimiento y pruebas finales.
-11. Preparación controlada para producción.
+6. Inscripciones y participantes.
+7. Códigos QR.
+8. Acreditaciones y asistencias.
+9. Editor y emisión de certificados.
+10. Correos y cuentas conectadas de organizadores, SMTP, colas y reintentos.
+11. Dashboard, reportes y exportaciones.
+12. Seguridad integral, rendimiento y pruebas finales.
+13. Preparación controlada para producción.
 
 Dependencias clave: los eventos requieren organización/autorización; formularios preceden inscripciones; inscripciones preceden QR, acreditaciones y certificados; las cuentas de correo requieren autenticación y aislamiento por organización.

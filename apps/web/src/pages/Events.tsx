@@ -361,6 +361,12 @@ function Panel({
         ) : item ? (
           <Card className="event-box">
             <Status status={item.status} />
+            <Link
+              className="text-link"
+              to={"/app/formularios?evento=" + encodeURIComponent(item.id)}
+            >
+              Formularios del evento
+            </Link>
             <p className="event-description">{item.description}</p>
             <dl className="event-grid">
               {Object.entries({

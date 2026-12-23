@@ -1,5 +1,10 @@
 # Changelog
 
+## Fase 5 — Formularios personalizados
+
+- Cierre de la Fase 4 tras la confirmación manual del usuario.
+- Constructor, vista previa y personalización por evento. Borradores y publicaciones numeradas con historial, permisos, aislamiento y auditoría en MariaDB.
+
 ## Fase 4 — Eventos en local
 
 - Gestión de eventos por organización con modalidad, ubicación, capacidad, fechas y auditoría. Panel adaptable, filtros y agenda de próximos eventos publicados.

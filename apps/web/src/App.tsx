@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AppShell } from "./layout/AppShell";
 import { Events } from "./pages/Events";
+import { Forms } from "./pages/Forms";
 import { LandingPage, NotFoundPage } from "./pages/PublicPages";
 import { DashboardPage, WorkspacePage } from "./pages/WorkspacePages";
 import { navigation } from "./navigation";
@@ -66,6 +67,7 @@ export function App() {
                         "/app",
                         "/app/dashboard",
                         "/app/eventos",
+                        "/app/formularios",
                         "/app/perfil",
                         "/app/organizaciones",
                         "/app/usuarios",
@@ -94,6 +96,8 @@ export function App() {
                   element={<OrganizationForm create />}
                 />
                 <Route path="/app/eventos" element={<Events />} />
+                <Route path="/app/formularios" element={<Forms />} />
+                <Route path="/app/formularios/:formId" element={<Forms />} />
                 <Route path="/app/eventos/nuevo" element={<Events create />} />
                 <Route path="/app/eventos/:id" element={<Events />} />
                 <Route

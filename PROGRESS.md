@@ -2,7 +2,19 @@
 
 ## Estado actual
 
+### Fase 5 — Constructor de formularios
+
+Se comprobaron los respaldos SQL de las 16 tablas originales en cada base antes de aplicar `20261223200000_forms`. La cuenta de pruebas rechazó CREATE en la primera instrucción. Tras verificar la ausencia de tablas parciales, se marcó el intento fallido como revertido y se aplicó la migración con eventflow_migrate en pruebas y desarrollo. Se regeneró el cliente existente y Prisma confirmó nueve migraciones al día. No se ampliaron permisos.
+
+Playwright pasó 16/16 en Chrome. El flujo nuevo comprobó el constructor con tema oscuro a 375 px, carga de imagen, duplicación, orden, eliminación, selección múltiple obligatoria, guardado y recarga, vista previa y dos versiones con lectura de la primera. Pasaron ESLint, TypeScript y build. Rollup descartó dos anotaciones de comentarios de Zod durante la compilación. La página local y la salud de la API respondieron con 200. La ruta privada sin sesión devolvió 401.
+
+Vitest pasó 30/30 y Prettier aprobó el formato. La integración comprobó los 14 tipos de elementos, validaciones, rechazo de accesos cruzados y de ediciones desactualizadas, permisos, auditoría y publicación concurrente de una misma revisión. Una petición publicó y la otra recibió HTTP 409. Se comprobó que la primera versión conserva su contenido tras editar y volver a publicar.
+
+Solo se publican versiones internas. No se inició la Fase 6. La deuda de 3.7 permanece abierta.
+
 ### Fase 4 — Gestión local de eventos
+
+Completada con el commit local `96eec90`. El usuario confirmó en el navegador que funcionan la creación de eventos, los filtros y la cancelación.
 
 Se respaldaron las bases de desarrollo y pruebas en storage antes de aplicar la migración aditiva 20261223190000_event_details en ambas. Cliente generado y ocho migraciones al día en desarrollo. La API y la interfaz ya permiten crear, consultar, editar, publicar, finalizar y cancelar eventos. La agenda del panel consulta los próximos publicados.
 
