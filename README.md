@@ -1,10 +1,14 @@
 # EventFlow QR
 
+**Motor oficial local** — MariaDB Community 11.4 LTS (11.4.14) en 127.0.0.1:3307. XAMPP se conserva como origen histórico. Consulta el [procedimiento de reversión](ARCHITECTURE.md#reversión-con-escrituras-posteriores).
+
 Plataforma web SaaS multi-organización para crear eventos, recibir inscripciones, controlar acreditaciones mediante QR, emitir certificados y enviar comunicaciones desde la cuenta autorizada del organizador.
 
 La implementación actual incluye la base técnica, la identidad visual, autenticación local y gestión de organizaciones. Los módulos de eventos, correos y certificados siguen pendientes de sus fases autorizadas.
 
 **Fase 3 en curso:** registro, verificación de correo, recuperación de contraseña y gestión de organizaciones y colaboradores están disponibles para pruebas locales. La subfase 3.6 está cerrada con el alcance actualizado: los métodos de acceso son correo y contraseña o Google. Los envíos SMTP reales no se han verificado; no uses datos reales ni expongas esta versión a internet.
+
+**Auditoría 3.7 parcial:** se detectó corrupción Aria en tablas de sistema de la instalación histórica de XAMPP. Las bases de EventFlow superaron una comprobación de tablas, pero el problema de sistema sigue sin reparar. Consulta [SECURITY_AUDIT_FASE3.md](SECURITY_AUDIT_FASE3.md) antes de usar o modificar la instalación.
 
 En **Perfil → Seguridad y sesiones** puedes consultar sesiones activas, renovar la actual, revocar una sesión, cerrar las demás o cerrar todas y revisar actividad. La renovación es explícita y cambia el token; reutilizar el token inmediatamente anterior revoca la sesión. Los inicios de sesión están sujetos a límites persistentes por cuenta y por IP en memoria. En producción se requiere HTTPS para los orígenes CORS y la cookie es Secure. La autorización por organización cubre solo las rutas de organizaciones implementadas.
 
@@ -18,13 +22,13 @@ El rol global de superadministrador es independiente de las membresías: permite
 
 - React, TypeScript, Vite y Tailwind CSS.
 - Node.js, Express, Zod, Helmet, CORS y rate limiting.
-- MariaDB de XAMPP y Prisma (`mysql`).
+- MariaDB Community 11.4 LTS y Prisma (`mysql`).
 - Vitest y Supertest; ESLint y Prettier.
 
 ## Requisitos locales
 
 - Node.js 22.12 a menor que 27 y npm 10 o superior.
-- XAMPP con MariaDB disponible en `127.0.0.1:3306`.
+- Servicio MariaDBEventFlow114 en `127.0.0.1:3307`.
 - Git.
 
 ## Instalación y configuración
@@ -37,18 +41,17 @@ El rol global de superadministrador es independiente de las membresías: permite
 
 2. Copia `apps/api/.env.example` como `apps/api/.env` y sustituye los marcadores por secretos locales. No subas ese archivo.
 
-3. Inicia MariaDB desde el panel de XAMPP y comprueba que el puerto 3306 esté disponible.
-
-4. Crea la base de datos con `utf8mb4` y un usuario dedicado, restringido a `127.0.0.1`, con privilegios solo sobre `eventflow_qr`. Para `prisma migrate dev`, crea además la base local aislada `eventflow_qr_shadow` y colócala en `SHADOW_DATABASE_URL`; Prisma puede restablecerla durante el cálculo de migraciones. No configures el usuario `root` en `DATABASE_URL`.
-
+3. Comprueba el servicio independiente MariaDBEventFlow114 y crea las bases eventflow_qr, eventflow_qr_test y eventflow_qr_shadow con utf8mb4 y utf8mb4_unicode_ci. Usa los permisos de [Arquitectura](ARCHITECTURE.md).
+4. Copia apps/api/.env.testing.example y apps/api/.env.migration.example quitando el sufijo .example. Sustituye los marcadores por contraseñas codificadas para URL. Reserva .env para eventflow_app y las claves de aplicación. Usa una terminal sin DATABASE_URL heredada.
 5. Genera Prisma y aplica migraciones versionadas:
 
    ```bash
    npm run prisma:generate
-   npm run prisma:migrate -- --name init
+   npm run prisma:status
+   npm run prisma:deploy
    ```
 
-   En entornos no interactivos con una migración ya versionada, usa `npm run prisma:deploy`.
+   Aplica deploy solo con migraciones pendientes aprobadas. El comando prisma:migrate usa una sombra desechable para desarrollo.
 
 ## Ejecución
 
@@ -59,7 +62,7 @@ npm run dev
 - Web: `http://localhost:5173`
 - API: `http://localhost:3000`
 - Estado: `http://localhost:3000/api/health`
-- phpMyAdmin: `http://localhost/phpmyadmin`
+- Administración local mediante el cliente de MariaDB por TCP en 3307.
 
 El endpoint `GET /api/health` está disponible directamente y mediante el proxy de Vite. Si MariaDB no responde, devuelve `503`.
 
@@ -70,11 +73,9 @@ Abre `http://localhost:5173/`, selecciona «Crear una cuenta», registra nombre,
 El siguiente recorrido modifica exclusivamente `eventflow_qr_test`. Comprueba que MariaDB está activa y que los puertos 3000 y 5173 están libres. En PowerShell, desde la raíz del proyecto, prepara la URL de pruebas a partir de tu configuración local, sin mostrarla, y arranca la aplicación en esa misma terminal:
 
 ```powershell
-$linea = Get-Content -LiteralPath 'apps/api/.env' | Where-Object { $_ -match '^DATABASE_URL=' }
-$urlLocal = $linea.Substring(13).Trim('"')
-$destino = [Uri]$urlLocal
-if ($destino.Host -ne '127.0.0.1' -or $destino.AbsolutePath -ne '/eventflow_qr') { throw 'Revisa la URL local; no se iniciará la prueba.' }
-$env:DATABASE_URL = $urlLocal.Substring(0, $urlLocal.LastIndexOf('/') + 1) + 'eventflow_qr_test'
+$linea = Get-Content -LiteralPath 'apps/api/.env.testing' | Where-Object { $_ -match '^EVENTFLOW_TEST_DATABASE_URL=' }
+$env:DATABASE_URL = ($linea -split '=', 2)[1].Trim('"')
+if (([Uri]$env:DATABASE_URL).Port -ne 3307 -or ([Uri]$env:DATABASE_URL).AbsolutePath -ne '/eventflow_qr_test') { throw 'Destino incorrecto' }
 $env:MAIL_TRANSPORT = 'local'
 $env:LOCAL_MAILBOX_ENABLED = '1'
 $env:PUBLIC_APP_URL = 'http://localhost:5173'
@@ -88,9 +89,9 @@ npm.cmd run dev
 5. En **Perfil → Seguridad y sesiones** comprueba el estado del correo. Para probar recuperación, cierra sesión, selecciona **¿Olvidaste tu contraseña?**, solicita el enlace, ábrelo desde el buzón local y establece una nueva contraseña. Inicia sesión con la nueva contraseña.
 6. Como propietario, usa el editor de permisos o los botones de suspensión y reactivación. **Retirar** quita la membresía, pero conserva la cuenta. La actividad aparece al final de la página si el actor tiene permiso de auditoría.
 
-Usa únicamente cuentas ficticias en este recorrido. El buzón local requiere desarrollo y las dos variables indicadas; sus mensajes se pierden al reiniciar el servidor y dejan de mostrarse tras 30 minutos. Al terminar, detén solamente el proceso de desarrollo de EventFlow con `Ctrl+C`; XAMPP permanece activo.
+Usa únicamente cuentas ficticias en este recorrido. El buzón local requiere desarrollo y las dos variables indicadas; sus mensajes se pierden al reiniciar el servidor y dejan de mostrarse tras 30 minutos. Al terminar, detén solamente el proceso de desarrollo de EventFlow con `Ctrl+C`; cierra esa terminal para descartar sus variables.
 
-Para comprobar también la administración global, registra primero `superadmin@example.test` usando esa misma instalación conectada a `eventflow_qr_test`. En phpMyAdmin, con una cuenta administradora local, ejecuta únicamente sobre la base de pruebas:
+Para comprobar también la administración global, registra primero `superadmin@example.test` usando esa misma instalación conectada a `eventflow_qr_test`. En el cliente MariaDB conectado a 3307, con la cuenta eventflow_test, ejecuta únicamente sobre la base de pruebas:
 
 ```sql
 UPDATE eventflow_qr_test.User SET isSuperAdmin = 1
@@ -110,9 +111,9 @@ npm run format:check
 npm run test:e2e
 ```
 
-Las pruebas Playwright usan Google Chrome instalado y arrancan Vite temporalmente en el puerto 5173. Cubren rutas, consola, búsqueda, teclado, persistencia del tema y diseños de escritorio, tableta y móvil; las capturas se guardan en `apps/web/test-results/`, excluido de Git. Son verificaciones iniciales, no sustituyen una auditoría integral de accesibilidad.
+Las pruebas Playwright usan Google Chrome instalado y arrancan Vite temporalmente en el puerto 5174. Cubren rutas, consola, búsqueda, teclado, persistencia del tema y diseños de escritorio, tableta y móvil; las capturas se guardan en `apps/web/test-results/`, excluido de Git. Son verificaciones iniciales, no sustituyen una auditoría integral de accesibilidad.
 
-Para las pruebas de integración define `EVENTFLOW_TEST_DATABASE_URL` con la URL de `eventflow_qr_test` y `MAIL_TRANSPORT=local`; para Playwright con buzón activa también `LOCAL_MAILBOX_ENABLED=1` y fija `PUBLIC_APP_URL` al origen local de Vite. No se envían mensajes reales.
+Los comandos npm de prueba cargan apps/api/.env.testing, fuerzan el buzón local y desactivan envíos reales. Playwright usa una API aislada en 3001 y Google simulado.
 
 El correo administrativo de la plataforma utiliza Nodemailer, con texto y HTML, límites persistentes por destinatario y hasta dos intentos. La tabla `TransactionalMail` guarda tipo, hash del destinatario, estado y número de intentos, sin guardar tokens ni contenido. El transporte SMTP institucional se configura mediante variables de entorno, exige TLS y permanece deshabilitado por defecto; necesita `MAIL_TRANSPORT=smtp`, `MAIL_REAL_SEND_ENABLED=1`, `MAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` y `SMTP_PASSWORD` en producción. Nunca guardes esos valores sensibles en Git. **No se ha probado ningún envío SMTP real.** Los reintentos se ejecutan en el proceso y no constituyen una cola duradera: un reinicio puede interrumpir la entrega.
 
@@ -120,7 +121,7 @@ Los enlaces de correo utilizan `PUBLIC_APP_URL`, que debe coincidir con un orige
 
 Los mensajes de eventos, QR y certificados mantienen el requisito separado de utilizar la cuenta autorizada del organizador de la misma organización; ese sistema todavía no está implementado.
 
-La prueba `database.integration.test.ts` solo se ejecuta si se define `EVENTFLOW_TEST_DATABASE_URL` con una URL cuyo host sea `127.0.0.1` y base `eventflow_qr_test`. Mantén la credencial fuera de Git. Sin esa variable la prueba se omite; no apunta automáticamente a la base de desarrollo.
+La ejecución exige eventflow_test sobre eventflow_qr_test en 127.0.0.1:3307.
 
 La copia SQL previa a la migración se guardó en `storage/`, excluido de Git. Contiene información potencialmente sensible: mantén acceso restringido y realiza una prueba de restauración en una base aislada antes de confiar en ella como recuperación.
 
@@ -128,13 +129,7 @@ El 21 de diciembre `npm audit` reportó cuatro entradas altas en el árbol `pris
 
 Revisión de 3.2: las cuatro entradas incluyen dos paquetes intermediarios (`prisma`, `@prisma/config`) y los paquetes transitivos `deepmerge-ts` y `effect`. [GHSA-ggr8-5vv4-36mx](https://github.com/advisories/GHSA-ggr8-5vv4-36mx) requiere objetos recursivos construidos para forzar agotamiento de pila; la aplicación no entrega objetos de solicitudes a la configuración CLI de Prisma. [GHSA-38f7-945m-qr2g](https://github.com/advisories/GHSA-38f7-945m-qr2g) afecta propagación de contexto en cargas concurrentes con Effect/RPC; no se identificó uso directo de RPC de Effect en el código de la aplicación. [GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw) afecta expresiones generadas por esquemas TemplateLiteral; no se identificó uso directo de esa API. Estas observaciones no demuestran ausencia de exposición transitiva. Como mitigación provisional, no procesar configuraciones Prisma de terceros, restringir la ejecución de la CLI y no exponer la aplicación en producción. Una migración mayor o sustitución forzada de transitivas requiere prueba de compatibilidad independiente.
 
-Si el puerto 5173 está ocupado, en PowerShell puede usarse otro: `$env:PLAYWRIGHT_PORT='5174'; npm.cmd run test:e2e`.
-
-## XAMPP y MariaDB
-
-XAMPP es solo el entorno local. Apache puede servir phpMyAdmin, pero EventFlow QR siempre usa la API Express. La aplicación debe conectar a `127.0.0.1`, no a un usuario administrador permanente. Mantén `utf8mb4` y `utf8mb4_unicode_ci` para la base de datos.
-
-Si 3306 está ocupado, identifica el proceso antes de cambiar puertos. Si MariaDB no inicia, consulta el registro de XAMPP antes de modificar archivos de configuración. No borres directorios de datos de XAMPP para corregir un fallo.
+Si 5174 está ocupado, asigna otro puerto libre mediante PLAYWRIGHT_PORT.
 
 ## OAuth y cuentas de correo conectadas
 

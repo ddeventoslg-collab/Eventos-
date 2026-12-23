@@ -2,6 +2,20 @@
 
 ## Estado actual
 
+MariaDB Community 11.4.14 LTS en 3307 es el motor oficial. La API respondió ok y Windows confirmó la conexión en 3307. Respaldo restringido de la configuración anterior en storage/pre-switch-20261222200326. Antes del corte coincidieron las 78 filas de desarrollo. Pruebas conservó las 5033 claves originales, con 1135 filas adicionales, siete contadores de autenticación modificados y una fecha de configuración actualizada durante los ensayos.
+
+Verificación posterior al cambio. Prisma informó siete migraciones aplicadas con eventflow_migrate. Vitest 28/28 y Playwright 14/14 en Chrome con eventflow_test y buzón simulado. Aprobados lint, typecheck y build. La API y su proxy respondieron con la conexión a 3307. El usuario confirmó el acceso a su cuenta habitual de Google y el conteo de auth.oauth_login aumentó de cuatro a cinco en desarrollo. Es una escritura posterior al corte que debe preservarse en cualquier reversión. La subfase 3.7 sigue abierta.
+
+## Historial previo al cambio
+
+**3.7 abierta, cambio de conexión pendiente.** En 3307 se retiraron las dos concesiones de PUBLIC sobre test y las bases con prefijo test_. El inventario conservó las mismas ocho bases. Tras reiniciar solo MariaDBEventFlow114 coincidieron las huellas de las 32 tablas (78 filas de desarrollo y 5618 de pruebas). Se comprobaron los permisos efectivos y las denegaciones entre cuentas descritas en SECURITY_AUDIT_FASE3.md. Las 16 tablas de desarrollo también coincidieron con el origen en 3306.
+
+Prisma confirmó siete migraciones al día en cada base. Vitest aprobó 28/28. Playwright pasó de 13/14 a 14/14 tras exigir la confirmación de registro y volver a consultar el buzón local si el mensaje aún no aparece. Google simulado. Tras las pruebas quedaron 6168 filas de pruebas y las mismas 78 de desarrollo. CHECK TABLE aprobó en las 32 tablas y las 32 relaciones verificadas no presentaron huérfanos. Repetir la comparación de desarrollo con escrituras pausadas antes del cambio.
+
+Ensayo de migración completado en MariaDB 11.4.14. Servicio MariaDBEventFlow114 con copia de my.ini, parada y arranque verificados antes de importar y escucha en 127.0.0.1:3307. Las copias de desarrollo y pruebas con sufijo 20261222235631 se restauraron en bases vacías usando solo CREATE TABLE e INSERT. Se excluyó mysql. Comparación antes de las pruebas sin diferencias frente a 3306 en 78 y 5033 filas respectivamente. Cada base pasó CHECK TABLE en 16 tablas, 16 referencias sin huérfanos y siete migraciones vigentes según Prisma. Desarrollo conserva dos usuarios, una identidad Google, cero organizaciones y 37 entradas de auditoría.
+
+Pasaron formato, lint, tipos, compilación y 28/28 Vitest. Playwright en Chrome pasó de 13/14 por tiempo agotado a 14/14 al ampliar de 30 a 90 segundos el recorrido de registro, organizaciones y sesiones. Google simulado, correo local. Las pruebas añadieron datos solo a eventflow_qr_test de 3307. Acceso cruzado denegado en ambos sentidos. En ese ensayo se detectaron permisos adicionales de PUBLIC en 3307, retirados posteriormente. Pendientes Google real en destino y autorización de cambio. La conexión principal sigue en 3306.
+
 Fases 1 y 2 implementadas. Fase 3 autorizada y en curso; no está lista para uso real.
 
 ## Subfases de la Fase 3
@@ -12,10 +26,11 @@ Fases 1 y 2 implementadas. Fase 3 autorizada y en curso; no está lista para uso
 - 3.4: usuarios, colaboradores, roles y permisos implementados y verificados en entorno local, con las limitaciones señaladas abajo.
 - 3.5: recuperación de contraseña y verificación de correo implementadas para pruebas locales; SMTP real no verificado.
 - 3.6: cerrada con el alcance actualizado. Los métodos oficiales son correo y contraseña o Google. La vinculación y el acceso a una cuenta existente fueron verificados con Google real; el registro nuevo con Google se verificó con proveedor simulado.
-- 3.7: auditoría de seguridad y pruebas integrales, pendiente.
+- 3.7: auditoría en curso con XAMPP conservado como origen histórico; la fase 3 permanece abierta.
 
 ## Fase 3 — avance parcial
 
+- Incidente Aria: `CHECK TABLE` encontró errores en 16 tablas de `mysql`; `mysql.global_priv` mostró una advertencia de tamaño con estado `OK`. Las 16 tablas de cada base `eventflow_qr` y `eventflow_qr_test` y las 15 de la copia restaurada pasaron la comprobación sin errores; Prisma informó siete migraciones aplicadas en desarrollo y pruebas. Estas comprobaciones no descartan todos los daños lógicos. Se generaron copias SQL nuevas de desarrollo y pruebas; el volcado de `mysql` quedó incompleto por el error 176. Con autorización se detuvo MariaDB y se creó `storage/mariadb-offline-aria-20261223000147`, con 237 archivos cotejados; la copia conserva también la corrupción existente. Posteriormente se autorizó QUICK solo en mysql.time_zone con resultado OK. Quedan 14 tablas señaladas en la instalación anterior.
 - Cierre de 3.6: Microsoft se retiró como proveedor de autenticación y se conservaron los modelos y datos existentes. En la base de desarrollo no había identidades Microsoft ni cuentas dependientes exclusivamente de ese acceso; en la base de pruebas se comprobó que una identidad heredada se conserva y no se cuenta como acceso válido. Se retiraron sus rutas y variables exclusivas de autenticación. El usuario volvió a acceder con Google real a la misma cuenta tras el cambio; una consulta de solo lectura confirmó su identidad Google, sesiones activas y eventos de acceso. El registro nuevo con Google se comprobó únicamente con proveedor simulado. La autorización futura de envío desde la cuenta del organizador sigue siendo independiente.
 - Verificaciones del cierre: 28/28 pruebas Vitest, más repetición de 2/2 pruebas de integración OAuth tras añadir el caso de identidad heredada; 14/14 pruebas Playwright con `eventflow_qr_test`, incluidas autenticación, registro, sesiones, permisos y Google simulado. `format:check`, `lint`, `typecheck` y `build` aprobaron. La verificación real no incluyó crear una cuenta nueva con Google.
 - Google real: el usuario confirmó la vinculación explícita desde el perfil, el cierre de sesión y el acceso posterior a la cuenta existente. Una consulta de solo lectura en MariaDB confirmó una identidad Google vinculada a esa cuenta, una sesión activa y eventos `auth.oauth_linked` y `auth.oauth_login`. La prueba no cubre registro nuevo ni otros tipos de cuenta Google. El correo local de la cuenta aún no está verificado; vincular Google no altera ese estado.

@@ -3,7 +3,7 @@
 ## Alcance y tecnologías
 
 - La plataforma es un SaaS multi-organización para eventos; toda consulta de datos privados debe quedar limitada por `organizationId` en backend y repositorios.
-- Frontend: React, TypeScript, Vite y Tailwind CSS. Backend: Node.js, Express, TypeScript y Prisma con MariaDB/MySQL. No usar PostgreSQL.
+- Frontend: React, TypeScript, Vite y Tailwind CSS. Backend: Node.js, Express, TypeScript y Prisma con MariaDB Community 11.4 LTS (127.0.0.1:3307, conector mysql). No usar PostgreSQL.
 - Usar npm workspaces. No agregar dependencias sin justificación, compatibilidad verificada y uso real.
 - La zona horaria predeterminada es `America/Bogota`; persistir fechas en UTC y convertirlas en la presentación.
 

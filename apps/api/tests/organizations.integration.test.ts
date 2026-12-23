@@ -122,6 +122,49 @@ describe.skipIf(!prisma)("organizaciones en MariaDB aislada", () => {
           .send({ data: `data:image/png;base64,${png.toString("base64")}` })
       ).status,
     ).toBe(404);
+    const secondUser = await prisma!.user.findUniqueOrThrow({
+      where: { email: secondEmail },
+    });
+    const admin = await prisma!.organizationMember.create({
+      data: {
+        organizationId: id,
+        userId: secondUser.id,
+        role: "ADMIN",
+        permissions: ["organization:read", "organization:manage"],
+      },
+    });
+    expect(
+      (
+        await second
+          .patch(`/api/organizations/${id}`)
+          .set("Origin", origin)
+          .send({ name: "Organización actualizada" })
+      ).status,
+    ).toBe(200);
+    await prisma!.organizationMember.update({
+      where: { id: admin.id },
+      data: { permissions: ["organization:read"] },
+    });
+    expect(
+      (
+        await second
+          .patch(`/api/organizations/${id}`)
+          .set("Origin", origin)
+          .send({ name: "No autorizado" })
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await second
+          .put(`/api/organizations/${id}/logo`)
+          .set("Origin", origin)
+          .send({ data: `data:image/png;base64,${png.toString("base64")}` })
+      ).status,
+    ).toBe(404);
+    await prisma!.organizationMember.update({
+      where: { id: admin.id },
+      data: { isActive: false },
+    });
     await prisma!.organizationMember.update({
       where: { id: owner!.id },
       data: { role: "ORGANIZER" },

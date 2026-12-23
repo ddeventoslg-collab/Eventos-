@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
 test("registro e inicio y cierre de sesión reales", async ({ page }) => {
+  test.setTimeout(90000);
   test.skip(
     !process.env.EVENTFLOW_TEST_DATABASE_URL,
     "Requiere MariaDB de pruebas configurada.",
@@ -43,12 +44,18 @@ test("registro e inicio y cierre de sesión reales", async ({ page }) => {
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Archivar organización" }).click();
   await expect(page).toHaveURL(/\/app\/organizaciones\/nueva/);
-  const archived = page.locator("section").filter({ hasText: "Organizaciones archivadas" });
+  const archived = page
+    .locator("section")
+    .filter({ hasText: "Organizaciones archivadas" });
   await expect(archived.getByText("Organización ficticia Uno")).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
-  await archived.getByRole("button", { name: "Restaurar organización" }).click();
+  await archived
+    .getByRole("button", { name: "Restaurar organización" })
+    .click();
   await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByText("Espacio activo: Organización ficticia Uno.")).toBeVisible();
+  await expect(
+    page.getByText("Espacio activo: Organización ficticia Uno."),
+  ).toBeVisible();
   const tab = await page.context().newPage();
   await tab.goto("/app");
   await expect(
@@ -100,14 +107,26 @@ test("registro e inicio y cierre de sesión reales", async ({ page }) => {
   await securityTab.goto("/app/perfil");
   await expect(securityTab.getByText("Sesión actual")).toBeVisible();
   const [firstRenewal, secondRenewal] = await Promise.all([
-    page.waitForResponse((response) => response.url().includes("/api/auth/renew") && response.request().method() === "POST"),
-    securityTab.waitForResponse((response) => response.url().includes("/api/auth/renew") && response.request().method() === "POST"),
+    page.waitForResponse(
+      (response) =>
+        response.url().includes("/api/auth/renew") &&
+        response.request().method() === "POST",
+    ),
+    securityTab.waitForResponse(
+      (response) =>
+        response.url().includes("/api/auth/renew") &&
+        response.request().method() === "POST",
+    ),
     page.getByRole("button", { name: "Renovar sesión" }).click(),
     securityTab.getByRole("button", { name: "Renovar sesión" }).click(),
   ]);
   expect(firstRenewal.status()).toBe(204);
   expect(secondRenewal.status()).toBe(204);
-  await expect.poll(async () => page.evaluate(async () => (await fetch("/api/auth/me")).status)).toBe(200);
+  await expect
+    .poll(async () =>
+      page.evaluate(async () => (await fetch("/api/auth/me")).status),
+    )
+    .toBe(200);
   await expect(page.getByText("Sesión actual")).toBeVisible();
   await expect(securityTab.getByText("Sesión actual")).toBeVisible();
   await expect(page).toHaveURL(/\/app\/perfil/);

@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.7 en curso] — Auditoría parcial
+
+- Cambio autorizado a MariaDB 11.4.14 en 3307, con cuentas separadas para aplicación, pruebas y migraciones. Se conserva XAMPP.
+
+- Retiradas las dos concesiones de PUBLIC sobre test y el patrón de bases con prefijo test_ en 3307. Se conservaron las ocho bases y los permisos directos.
+- Servicio MariaDBEventFlow114 configurado en 127.0.0.1:3307 con respaldo de configuración y reinicio controlado. Se cotejaron 5111 filas antes de las pruebas. El ensayo precedió al cambio definitivo.
+
+- Restauración controlada de una copia de pruebas, revisión de privilegios y dependencias, y controles de restauración de organizaciones y permisos en proceso de verificación.
+- Tras las copias, la reparación piloto QUICK de `mysql.time_zone` y su comprobación dieron OK. Persisten 14 tablas pendientes de revisión según el último inventario. Se preparó el plan de migración independiente a MariaDB 11.4. La copia lógica de `mysql` quedó incompleta y se excluye.
+
 - OAuth: se distinguen internamente las condiciones de rechazo de persistencia y se aclara cómo vincular un proveedor a una cuenta con contraseña; no se vincula automáticamente por correo.
 - OAuth: se informa por separado del rechazo de credenciales del cliente y se añaden diagnósticos de etapa sin registrar datos sensibles. La configuración corregida dejó de recibir `invalid_client` antes de la prueba real confirmada abajo.
 

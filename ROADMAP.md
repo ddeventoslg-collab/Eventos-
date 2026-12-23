@@ -1,5 +1,7 @@
 # Roadmap
 
+**3.7 abierta.** MariaDB 11.4 LTS independiente en 3307 es el motor oficial. Continúa la auditoría de seguridad. Fase 4 pendiente de autorización.
+
 ## Fase 1 — Configuración y arquitectura inicial
 
 Objetivo: crear el monorepo, comprobar herramientas, conectar MariaDB mediante Prisma, exponer estado y documentar la arquitectura inicial.
@@ -20,7 +22,7 @@ Estado: implementada y verificada con las limitaciones descritas en `PROGRESS.md
 - 3.4 Usuarios, colaboradores, roles y permisos: implementada en el entorno local, con pruebas reales y las limitaciones descritas en `PROGRESS.md`.
 - 3.5 Recuperación de contraseña y verificación de correo: implementada para pruebas locales; envío SMTP real pendiente de configuración y verificación autorizada. Ver `PROGRESS.md`.
 - 3.6 Autenticación con Google: cerrada para el alcance autorizado. Los métodos oficiales son correo y contraseña o Google; la vinculación y el acceso con Google real se verificaron sobre una cuenta existente y el registro nuevo con proveedor simulado. La autorización futura de cuentas de correo es independiente. Ver `PROGRESS.md`.
-- 3.7 Auditoría de seguridad y pruebas integrales: pendiente.
+- 3.7 Auditoría de seguridad y pruebas integrales: en curso; pendientes los riesgos de dependencias, sesiones concurrentes y la instalación histórica. Ver `SECURITY_AUDIT_FASE3.md`.
 
 ## Fases posteriores (requieren autorización antes de iniciar)
 

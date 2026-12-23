@@ -28,7 +28,9 @@ test("registro, verificación, invitación y recuperación con buzón local", as
     await target.getByLabel("Acepto los términos y condiciones.").check();
     await target.getByLabel("Acepto el tratamiento de datos.").check();
     await target.getByRole("button", { name: "Crear cuenta" }).click();
-    await expect(target.getByRole("status")).toBeVisible();
+    await expect(target.getByRole("status")).toContainText(
+      "Si es posible crear la cuenta",
+    );
   }
   async function openMail(target: Page, email: string, subject: string) {
     await target.goto("/buzon-local");
@@ -37,7 +39,10 @@ test("registro, verificación, invitación y recuperación con buzón local", as
       .filter({ hasText: email })
       .filter({ hasText: subject })
       .first();
-    await expect(message).toBeVisible();
+    await expect(async () => {
+      await target.reload();
+      await expect(message).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 15000 });
     await message.getByRole("link", { name: "Abrir enlace de prueba" }).click();
   }
   async function login(target: Page, email: string, secret: string) {

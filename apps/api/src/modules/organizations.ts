@@ -95,6 +95,27 @@ async function lastChangeWasOwnerArchive(
   return events[0]?.action === "organization.archived";
 }
 
+async function lockAndAuthorizeManagement(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  userId: string,
+): Promise<boolean> {
+  await tx.$queryRaw`SELECT id FROM Organization WHERE id = ${organizationId} FOR UPDATE`;
+  const membership = await tx.organizationMember.findUnique({
+    where: { organizationId_userId: { organizationId, userId } },
+    include: { organization: true, user: { select: { isActive: true } } },
+  });
+  return Boolean(
+    membership?.user.isActive &&
+    authorizeMembership(
+      membership,
+      userId,
+      organizationId,
+      "organization:manage",
+    ),
+  );
+}
+
 export function organizationScope(
   prisma: PrismaClient,
   permission: Permission,
@@ -355,6 +376,14 @@ export function organizationRouter(prisma: PrismaClient) {
       try {
         const membership = res.locals.membership;
         const organization = await prisma.$transaction(async (tx) => {
+          if (
+            !(await lockAndAuthorizeManagement(
+              tx,
+              membership.organizationId,
+              res.locals.auth.user.id,
+            ))
+          )
+            return null;
           const result = await tx.organization.updateMany({
             where: {
               id: membership.organizationId,
@@ -443,6 +472,14 @@ export function organizationRouter(prisma: PrismaClient) {
           .toBuffer();
         const orgId = res.locals.membership.organizationId as string;
         await prisma.$transaction(async (tx) => {
+          if (
+            !(await lockAndAuthorizeManagement(
+              tx,
+              orgId,
+              res.locals.auth.user.id,
+            ))
+          )
+            throw new Error("ORGANIZATION_UNAVAILABLE");
           const updated = await tx.organization.updateMany({
             where: {
               id: orgId,
@@ -472,6 +509,13 @@ export function organizationRouter(prisma: PrismaClient) {
         });
         res.status(204).end();
       } catch (error) {
+        if (
+          error instanceof Error &&
+          error.message === "ORGANIZATION_UNAVAILABLE"
+        ) {
+          res.status(404).json({ error: "Organización no disponible." });
+          return;
+        }
         if (
           error instanceof Error &&
           /input|image|pixel|corrupt|unsupported/i.test(error.message)

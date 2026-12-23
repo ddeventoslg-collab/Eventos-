@@ -39,7 +39,7 @@ const envSchema = z.object({
     .string()
     .min(1)
     .default(
-      "mysql://eventflow_app:change_me_local_only@127.0.0.1:3306/eventflow_qr",
+      "mysql://eventflow_app:change_me_local_only@127.0.0.1:3307/eventflow_qr",
     ),
 });
 

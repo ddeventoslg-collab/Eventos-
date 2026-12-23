@@ -1,11 +1,24 @@
-# Arquitectura inicial
+# Arquitectura
+
+## MariaDB Community 11.4 LTS
+
+El servicio independiente MariaDBEventFlow114 usa TCP en 127.0.0.1:3307. La API lee apps/api/.env. Los comandos de pruebas leen .env.testing y los de migración .env.migration en ese directorio. La sombra es exclusiva de Prisma. El archivo .env.3307 queda como antecedente local del ensayo y no se carga.
+
+Las cuentas eventflow_app y eventflow_test tienen solo SELECT, INSERT, UPDATE y DELETE sobre su propia base de EventFlow. eventflow_migrate añade CREATE, DROP, ALTER, INDEX y REFERENCES en las tres bases. Tras la revocación, PUBLIC no concede acceso a test ni a bases con prefijo test_. Las tres cuentas tienen USAGE global sin privilegios administrativos.
+
+## Reversión con escrituras posteriores
+
+1. Detener únicamente los escritores de EventFlow y mantener el servicio en mantenimiento. Conservar la instancia de 3307 y obtener un volcado consistente por base, incluidos los cambios desde el corte. Registrar conteos, huellas, migraciones y fecha UTC. Resguardar también las claves actuales. Si falla la exportación, preservar el destino y escalar la recuperación sin sobrescribirlo.
+2. Restaurar en bases vacías de otra instancia 11.4 limpia y autorizada. Excluir mysql y recrear permisos. Si solo hay una copia anterior, recuperar las operaciones posteriores desde registros disponibles y cotejarlas por clave, incluidas bajas, cambios de permisos y revocaciones. La auditoría de aplicación por sí sola no permite reconstruir todas las escrituras. Si faltan operaciones, mantener la pausa y comunicar la brecha.
+3. Comparar filas, referencias, migraciones y permisos. Probar autenticación y sesiones antes de reconectar. Preferir la recuperación en 11.4 dado el daño Aria en 3306. Reutilizar la configuración previa solo con autorización, tras verificar que el servidor anterior arranca, es compatible y contiene todos los cambios posteriores. Cambiar solo el archivo de conexión perdería visibilidad sobre las escrituras nuevas.
+4. Redirigir a un único destino validado, comprobar la API y reabrir escrituras. Conservar las copias y los dos entornos originales.
 
 ## Componentes
 
 ```mermaid
 flowchart LR
   Browser[React + Vite] -->|/api mediante proxy| API[Express API]
-  API -->|Prisma, mysql| DB[(MariaDB / XAMPP)]
+  API -->|Prisma, mysql| DB[(MariaDB 11.4 LTS / 3307)]
   API -->|OAuth OIDC de identidad| Google[Google]
   API -->|alternativa futura| SMTP[SMTP seguro]
 ```
