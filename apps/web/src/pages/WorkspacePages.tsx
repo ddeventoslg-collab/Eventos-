@@ -17,6 +17,7 @@ import type { User } from "../auth/api";
 import type { NavigationItem } from "../navigation";
 import { Badge, Card, EmptyState, TextLink } from "../ui/Primitives";
 import { useOrganizations } from "../organizations/state";
+import { UpcomingEvents } from "./Events";
 
 const metrics: { label: string; icon: LucideIcon; color: string }[] = [
   { label: "Eventos activos", icon: CalendarDays, color: "blue" },
@@ -144,11 +145,9 @@ export function DashboardPage({ welcome = false }: { welcome?: boolean }) {
             </div>
             <TextLink to="/app/eventos">Ver todos</TextLink>
           </div>
-          <EmptyState
-            icon={CalendarDays}
-            title="Tus próximos eventos aparecerán aquí"
-            description="Cuando la gestión de eventos esté disponible, podrás consultar su programación desde este espacio."
-          />
+          {active && (
+            <UpcomingEvents key={active.id} organizationId={active.id} />
+          )}
         </Card>
         <Card className="activity-card">
           <div className="card-heading">
@@ -223,7 +222,6 @@ export function DashboardPage({ welcome = false }: { welcome?: boolean }) {
 export function WorkspacePage({ item }: { item: NavigationItem }) {
   const Icon = item.icon ?? CalendarDays;
   const accounts = item.path === "/app/correos/cuentas";
-  const events = item.path === "/app/eventos";
   const templates = item.path === "/app/certificados/plantillas";
   return (
     <div className="page workspace-page">
@@ -235,11 +233,6 @@ export function WorkspacePage({ item }: { item: NavigationItem }) {
           <h1>{item.label}</h1>
           <p>{item.description}</p>
         </div>
-        {events && (
-          <Link className="button button-primary" to="/app/eventos/nuevo">
-            <Plus size={17} /> Crear evento
-          </Link>
-        )}
         {templates && (
           <Link className="button button-primary" to="/app/certificados/editor">
             Explorar editor <ArrowRight size={16} />

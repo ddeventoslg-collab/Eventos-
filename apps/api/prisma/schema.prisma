@@ -272,6 +272,12 @@ model EmailAccount {
   @@index([ownerUserId])
 }
 
+enum EventMode {
+  IN_PERSON
+  ONLINE
+  HYBRID
+}
+
 model Event {
   id                 String       @id @default(cuid())
   organizationId     String
@@ -279,6 +285,10 @@ model Event {
   senderEmailId      String?
   name               String       @db.VarChar(191)
   publicSlug         String       @unique @db.VarChar(191)
+  description        String?      @db.Text
+  mode               EventMode    @default(IN_PERSON)
+  location           String?      @db.VarChar(500)
+  capacity           Int?
   status             EventStatus  @default(DRAFT)
   startsAt           DateTime?
   endsAt             DateTime?

@@ -2,6 +2,16 @@
 
 ## Estado actual
 
+### Fase 4 — Gestión local de eventos
+
+Se respaldaron las bases de desarrollo y pruebas en storage antes de aplicar la migración aditiva 20261223190000_event_details en ambas. Cliente generado y ocho migraciones al día en desarrollo. La API y la interfaz ya permiten crear, consultar, editar, publicar, finalizar y cancelar eventos. La agenda del panel consulta los próximos publicados.
+
+En eventflow_qr_test pasaron 29/29 pruebas Vitest y 15/15 Playwright en Chrome. Se probaron permisos explícitos de lectura y cancelación, suspensión de membresía, acceso cruzado entre dos organizaciones del mismo usuario, validaciones, transiciones y auditoría. En móvil de 375 px se comprobó el recorrido de creación, edición, publicación, búsqueda, cancelación y recarga. La finalización se comprobó por API. Las pruebas de OAuth usan el proveedor de pruebas. Pasaron formato, ESLint, TypeScript y build. En desarrollo respondieron el panel y la ruta de salud con HTTP 200 y la API privada sin sesión con 401.
+
+**Deuda técnica abierta de 3.7.** Se suspendió la corrección de los cuatro hallazgos altos previamente registrados en el árbol de Prisma. Sin nueva auditoría ni cambios de dependencias. Siguen pendientes la concurrencia en la renovación de sesiones, la situación de Aria en XAMPP, el ensayo de reversión con escrituras posteriores, la validación del transporte real de correo y la revisión de privacidad y conservación de datos. Uso exclusivamente local, sin autorización de despliegue.
+
+### Antecedentes de la migración del servidor
+
 MariaDB Community 11.4.14 LTS en 3307 es el motor oficial. La API respondió ok y Windows confirmó la conexión en 3307. Respaldo restringido de la configuración anterior en storage/pre-switch-20261222200326. Antes del corte coincidieron las 78 filas de desarrollo. Pruebas conservó las 5033 claves originales, con 1135 filas adicionales, siete contadores de autenticación modificados y una fecha de configuración actualizada durante los ensayos.
 
 Verificación posterior al cambio. Prisma informó siete migraciones aplicadas con eventflow_migrate. Vitest 28/28 y Playwright 14/14 en Chrome con eventflow_test y buzón simulado. Aprobados lint, typecheck y build. La API y su proxy respondieron con la conexión a 3307. El usuario confirmó el acceso a su cuenta habitual de Google y el conteo de auth.oauth_login aumentó de cuatro a cinco en desarrollo. Es una escritura posterior al corte que debe preservarse en cualquier reversión. La subfase 3.7 sigue abierta.

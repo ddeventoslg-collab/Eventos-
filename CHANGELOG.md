@@ -1,5 +1,10 @@
 # Changelog
 
+## Fase 4 — Eventos en local
+
+- Gestión de eventos por organización con modalidad, ubicación, capacidad, fechas y auditoría. Panel adaptable, filtros y agenda de próximos eventos publicados.
+- La subfase 3.7 permanece abierta. Se conservan las versiones de Prisma y la autenticación actuales.
+
 ## [0.3.7 en curso] — Auditoría parcial
 
 - Cambio autorizado a MariaDB 11.4.14 en 3307, con cuentas separadas para aplicación, pruebas y migraciones. Se conserva XAMPP.

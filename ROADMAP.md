@@ -1,6 +1,6 @@
 # Roadmap
 
-**3.7 abierta.** MariaDB 11.4 LTS independiente en 3307 es el motor oficial. Continúa la auditoría de seguridad. Fase 4 pendiente de autorización.
+**Fase 4 autorizada para desarrollo local.** MariaDB 11.4 LTS independiente en 3307 es el motor oficial. La subfase 3.7 queda abierta como deuda técnica. Se suspenden las correcciones de dependencias de Prisma.
 
 ## Fase 1 — Configuración y arquitectura inicial
 
@@ -24,10 +24,14 @@ Estado: implementada y verificada con las limitaciones descritas en `PROGRESS.md
 - 3.6 Autenticación con Google: cerrada para el alcance autorizado. Los métodos oficiales son correo y contraseña o Google; la vinculación y el acceso con Google real se verificaron sobre una cuenta existente y el registro nuevo con proveedor simulado. La autorización futura de cuentas de correo es independiente. Ver `PROGRESS.md`.
 - 3.7 Auditoría de seguridad y pruebas integrales: en curso; pendientes los riesgos de dependencias, sesiones concurrentes y la instalación histórica. Ver `SECURITY_AUDIT_FASE3.md`.
 
+## Fase 4 — Gestión de eventos
+
+- 4.1 Modelo ampliado, API por organización, permisos, ciclo de vida y auditoría transaccional.
+- 4.2 Panel, agenda próxima, búsqueda, filtros, detalle, edición y confirmaciones.
+- 4.3 Integración con MariaDB y pruebas de API y navegador. Resultados en PROGRESS.md.
+
 ## Fases posteriores (requieren autorización antes de iniciar)
 
-1. **Fase 3 — en curso:** autenticación local/OAuth, organizaciones, roles y aislamiento. Las primitivas y el esquema inicial están preparados; la migración y la integración requieren MariaDB. Ver `PROGRESS.md`.
-2. Eventos y configuraciones de evento.
 3. Formularios dinámicos.
 4. Inscripciones y participantes.
 5. Códigos QR.

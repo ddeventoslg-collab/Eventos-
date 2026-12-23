@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AppShell } from "./layout/AppShell";
+import { Events } from "./pages/Events";
 import { LandingPage, NotFoundPage } from "./pages/PublicPages";
 import { DashboardPage, WorkspacePage } from "./pages/WorkspacePages";
 import { navigation } from "./navigation";
@@ -64,6 +65,7 @@ export function App() {
                       ![
                         "/app",
                         "/app/dashboard",
+                        "/app/eventos",
                         "/app/perfil",
                         "/app/organizaciones",
                         "/app/usuarios",
@@ -91,18 +93,12 @@ export function App() {
                   path="/app/organizaciones/nueva"
                   element={<OrganizationForm create />}
                 />
+                <Route path="/app/eventos" element={<Events />} />
+                <Route path="/app/eventos/nuevo" element={<Events create />} />
+                <Route path="/app/eventos/:id" element={<Events />} />
                 <Route
-                  path="/app/eventos/nuevo"
-                  element={
-                    <WorkspacePage
-                      item={{
-                        label: "Crear evento",
-                        path: "/app/eventos/nuevo",
-                        description:
-                          "Los detalles de tu próximo evento comenzarán aquí.",
-                      }}
-                    />
-                  }
+                  path="/app/eventos/:id/editar"
+                  element={<Events edit />}
                 />
                 <Route
                   path="/app/certificados/editor"

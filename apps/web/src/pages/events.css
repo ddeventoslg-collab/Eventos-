@@ -1,0 +1,117 @@
+.event-page {
+  overflow-wrap: anywhere;
+}
+.event-page .page-heading,
+.event-actions,
+.event-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.event-page .page-heading {
+  justify-content: space-between;
+}
+.event-page .page-heading > div {
+  min-width: 0;
+}
+.event-page p,
+.event-page dt,
+.event-actions {
+  color: var(--muted);
+  font-size: 14px;
+}
+.event-box {
+  padding: clamp(16px, 3vw, 32px);
+}
+.event-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.event-grid .wide {
+  grid-column: 1/-1;
+}
+.event-grid label,
+.event-row strong,
+.event-grid dd {
+  font-size: 15px;
+  font-weight: 600;
+}
+.event-grid label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.event-page :is(input, textarea, select) {
+  min-width: 0;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 11px 13px;
+  border-radius: 10px;
+  color: var(--text);
+  font-family: inherit;
+  font-weight: 400;
+  font-size: 14px;
+}
+.event-filters {
+  margin-bottom: 20px;
+}
+.event-filters :is(input, select) {
+  flex: 1 1 165px;
+}
+.event-filters input {
+  flex-grow: 2;
+}
+.event-description {
+  white-space: pre-wrap;
+  margin: 20px 0;
+}
+.event-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 18px;
+  padding: 20px;
+  font-size: 14px;
+}
+.event-row + .event-row {
+  border-top: 1px solid var(--border);
+}
+.event-row:hover {
+  background: var(--surface-soft);
+  color: var(--primary);
+}
+.event-actions {
+  margin-top: 22px;
+}
+.event-page button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.event-page [role="alert"] {
+  color: var(--text);
+  padding: 14px;
+  border-left: 4px solid #e36a59;
+  margin-bottom: 16px;
+}
+@media (max-width: 680px) {
+  .event-grid,
+  .event-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .event-row {
+    gap: 10px;
+    justify-items: start;
+  }
+  .event-row svg {
+    display: none;
+  }
+  .event-grid input {
+    max-width: 100%;
+  }
+  .event-filters :is(input, select) {
+    flex-basis: 100%;
+  }
+}

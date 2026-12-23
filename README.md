@@ -4,7 +4,7 @@
 
 Plataforma web SaaS multi-organización para crear eventos, recibir inscripciones, controlar acreditaciones mediante QR, emitir certificados y enviar comunicaciones desde la cuenta autorizada del organizador.
 
-La implementación actual incluye la base técnica, la identidad visual, autenticación local y gestión de organizaciones. Los módulos de eventos, correos y certificados siguen pendientes de sus fases autorizadas.
+**Gestión local de eventos.** Ejecuta `npm run dev` tras aplicar las migraciones con `npm run prisma:deploy`. Abre [Eventos](http://localhost:5173/app/eventos), inicia sesión y selecciona una organización. Crea un borrador, revisa la zona horaria y guarda. Desde el detalle puedes editar, publicar, finalizar o cancelar según tus permisos. Busca por nombre o ubicación y filtra por modalidad y estado. Publicar cambia el estado interno y permite mostrar el evento en la agenda del equipo. No despliega una página pública ni envía correos.
 
 **Fase 3 en curso:** registro, verificación de correo, recuperación de contraseña y gestión de organizaciones y colaboradores están disponibles para pruebas locales. La subfase 3.6 está cerrada con el alcance actualizado: los métodos de acceso son correo y contraseña o Google. Los envíos SMTP reales no se han verificado; no uses datos reales ni expongas esta versión a internet.
 

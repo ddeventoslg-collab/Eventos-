@@ -1,5 +1,15 @@
 # Arquitectura
 
+## Eventos de una organización
+
+La migración `20261223190000_event_details` amplía la tabla Event existente. Mantiene las claves, el organizador, el identificador público y las relaciones previas. La aplicación interpreta las horas en la zona de la organización al crear el evento, conserva esa zona al editar y almacena instantes UTC. La capacidad vacía representa aforo sin límite. MariaDB comprueba el orden de las fechas y que el aforo indicado sea positivo.
+
+El router privado `/api/organizations/:organizationId/events` exige sesión y membresía activa con `events:read`. El listado GET acepta q, status, mode y page en páginas de 20. La agenda usa upcoming=true para los tres próximos publicados. GET /:id devuelve el detalle. Las consultas y escrituras incluyen la organización aunque el usuario pertenezca a varias.
+
+POST crea borradores con `events:create`. PUT /:id modifica datos con `events:update`. Los POST sobre /:id/publish y /:id/complete requieren ese mismo permiso. Solo se publica un borrador con ubicación y fechas cuyo fin aún no pasó. La finalización es manual una vez iniciado el evento publicado. POST /:id/cancel requiere `events:archive` y admite borradores o publicados. Cada transición exige confirmación explícita. Finalizados y cancelados quedan en consulta.
+
+Cada escritura bloquea la fila de organización, vuelve a verificar permisos y registra actor, organización, acción e identificador del evento en AuditLog dentro de la misma transacción. No se copian enlaces de acceso ni descripciones a la auditoría.
+
 ## MariaDB Community 11.4 LTS
 
 El servicio independiente MariaDBEventFlow114 usa TCP en 127.0.0.1:3307. La API lee apps/api/.env. Los comandos de pruebas leen .env.testing y los de migración .env.migration en ese directorio. La sombra es exclusiva de Prisma. El archivo .env.3307 queda como antecedente local del ensayo y no se carga.
