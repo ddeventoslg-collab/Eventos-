@@ -79,7 +79,7 @@ export function localTime(value: string | null | undefined, timeZone: string) {
   );
 }
 // Se comprueba la hora civil de vuelta para rechazar saltos de horario de verano.
-function utc(value: string, timeZone: string) {
+export function utc(value: string, timeZone: string) {
   const desired = Date.parse(value + "Z");
   let current = desired;
   for (let i = 0; i < 3; i++) {

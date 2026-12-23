@@ -238,6 +238,19 @@ export function eventRouter(prisma: PrismaClient) {
           )
             return 409;
           if (!transition && !input.success) return 400;
+          if (
+            input.success &&
+            input.data.capacity !== null &&
+            input.data.capacity <
+              (await tx.registration.count({
+                where: {
+                  organizationId,
+                  eventId: id,
+                  status: { in: ["PENDING", "CONFIRMED"] },
+                },
+              }))
+          )
+            return 409;
           event = await tx.event.update({
             where: { id, organizationId },
             data: input.success ? input.data : { status: transition!.to },

@@ -1,12 +1,22 @@
 # EventFlow QR
 
+## Inscripciones y participantes
+
+1. Publica un evento cuya fecha de fin esté en el futuro. Publica al menos una versión de un formulario de ese evento.
+2. En [Inscripciones](http://localhost:5173/app/inscripciones) selecciona el evento y el formulario. Configura las fechas en la zona del evento o deja los campos vacíos. Activa **Habilitar inscripciones** y guarda.
+3. Copia el enlace y ábrelo en una ventana de incógnito del mismo equipo. El enlace de localhost funciona en el equipo de desarrollo. El título, la descripción y el contenido publicado del formulario serán visibles sin cuenta. Evita poner allí datos privados o enlaces de acceso a reuniones.
+4. Usa datos ficticios, acepta el tratamiento de datos y envía el formulario. Guarda la referencia que aparece con el mensaje de confirmación.
+5. Abre [Participantes](http://localhost:5173/app/participantes), elige el evento y pulsa **Actualizar** para consultar nuevas altas. Selecciona una fila para revisar respuestas, editar o cambiar el estado. El CSV contiene la selección filtrada y puede incluir información personal. Guárdalo en una ubicación privada.
+
+Cada alta requiere nombre y correo de contacto además de las preguntas del formulario. Se admite una inscripción activa por correo de forma predeterminada. El registro manual sigue las mismas reglas de apertura y aforo. Pendientes y confirmadas ocupan cupo. Rechazar o cancelar libera el cupo y conserva el registro en consulta.
+
 ## Formularios personalizados en local
 
 1. En [Formularios](http://localhost:5173/app/formularios) selecciona un evento en borrador o publicado. También puedes abrir **Formularios del evento** desde su detalle.
 2. Pulsa **Crear formulario**. Personaliza el título, las instrucciones, los mensajes, los colores y las imágenes. Se admite el logotipo de la organización o uno específico del formulario.
 3. Elige el tipo y pulsa **Añadir elemento**. Para las selecciones escribe una opción por línea. Usa las flechas para ordenar, el icono de copia para duplicar y la papelera para quitar un elemento del borrador.
 4. **Vista previa** permite probar la validación y el mensaje de confirmación sin enviar ni almacenar respuestas. Guarda el borrador antes de salir o recargar. El guardado es manual.
-5. Pulsa **Publicar versión** y confirma. El historial permite revisar cada diseño anterior, aunque cambies el borrador. Esta publicación es interna. La recepción de inscripciones queda para la Fase 6.
+5. Pulsa **Publicar versión** y confirma. El historial permite revisar cada diseño anterior. Si el formulario está habilitado en el portal, la nueva versión se utilizará en las próximas inscripciones.
 
 Se necesitan los permisos `events:read` y `forms:manage`. Se admiten hasta 100 elementos y 50 opciones por pregunta. Usa imágenes PNG, JPEG o WebP de hasta 295 KB cada una. El formulario completo codificado tiene un límite de 410 KB.
 

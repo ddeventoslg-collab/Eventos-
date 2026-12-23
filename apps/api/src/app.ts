@@ -1,4 +1,5 @@
 import cookieParser from "cookie-parser";
+import { portalRouter } from "./modules/registrations.js";
 import cors from "cors";
 import express, {
   type NextFunction,
@@ -53,6 +54,7 @@ export const createApp = ({
     }),
   );
   app.use("/api/organizations", express.json({ limit: "420kb" }));
+  app.use("/api/portal", express.json({ limit: "420kb" }));
   app.use(express.json({ limit: "10kb" }));
   app.use(cookieParser());
   app.use(
@@ -86,6 +88,7 @@ export const createApp = ({
   });
 
   if (prisma) {
+    app.use("/api/portal", portalRouter(prisma));
     const mail = mailer ?? createTransactionalMail(prisma);
     app.use("/api/auth", authRouter(prisma, mail));
     app.use("/api/auth", accountRecoveryRouter(prisma, mail));

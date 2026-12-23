@@ -1,6 +1,6 @@
 # Roadmap
 
-**Fase 5 autorizada para desarrollo local.** MariaDB 11.4 LTS independiente en 3307 es el motor oficial. La subfase 3.7 queda abierta como deuda técnica. Se suspenden las correcciones de dependencias de Prisma.
+**Fase 6 autorizada para desarrollo local.** MariaDB 11.4 LTS independiente en 3307 es el motor oficial. La subfase 3.7 queda abierta como deuda técnica. Se suspenden las correcciones de dependencias de Prisma.
 
 ## Fase 1 — Configuración y arquitectura inicial
 
@@ -34,14 +34,22 @@ Completada. El usuario confirmó manualmente la creación, los filtros y la canc
 
 ## Fase 5 — Formularios personalizados
 
+Completada. El usuario confirmó la creación manual de formularios.
+
 - Constructor por evento, 14 tipos de elementos, opciones, orden, obligatoriedad y vista previa.
 - Identidad gráfica, instrucciones, mensajes y texto del botón.
 - Borradores con control de revisiones, publicaciones independientes y consulta del historial.
 - Validación común, permisos de organización, auditoría y pruebas con MariaDB y Chrome. Ver PROGRESS.md.
 
+## Fase 6 — Inscripciones y gestión de participantes
+
+- Portal local sin cuenta para eventos publicados con formulario habilitado.
+- Fechas, cupos, regla de duplicados por correo, consentimiento y versión de las respuestas.
+- Panel por evento con altas manuales, detalle, edición, estados, búsqueda, filtros y CSV.
+- Resultados de concurrencia, seguridad y navegador en PROGRESS.md.
+
 ## Fases posteriores (requieren autorización antes de iniciar)
 
-6. Inscripciones y participantes.
 7. Códigos QR.
 8. Acreditaciones y asistencias.
 9. Editor y emisión de certificados.

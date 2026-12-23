@@ -297,6 +297,12 @@ model Event {
   organizer          User         @relation("EventOrganizer", fields: [organizerId], references: [id], onDelete: Restrict)
   senderEmailAccount EmailAccount? @relation("EventSender", fields: [senderEmailId], references: [id], onDelete: SetNull)
   forms              EventForm[]
+  registrations      Registration[]
+  registrationFormId String?
+  accepting          Boolean      @default(false)
+  uniqueEmail        Boolean      @default(true)
+  opensAt            DateTime?
+  closesAt           DateTime?
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
 
@@ -324,6 +330,7 @@ model EventForm {
 }
 
 model FormVersion {
+  registrations Registration[]
   id             String    @id @default(cuid())
   organizationId String
   formId         String
@@ -335,4 +342,35 @@ model FormVersion {
 
   @@unique([organizationId, formId, number])
   @@unique([organizationId, formId, revision])
+  @@unique([organizationId, id])
+}
+
+enum RegistrationStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  CANCELLED
+}
+
+model Registration {
+  id             String             @id @default(uuid())
+  organizationId String
+  eventId        String
+  versionId      String
+  event          Event              @relation(fields: [organizationId, eventId], references: [organizationId, id], onDelete: Restrict)
+  version        FormVersion        @relation(fields: [organizationId, versionId], references: [organizationId, id], onDelete: Restrict)
+  name           String             @db.VarChar(160)
+  email          String             @db.VarChar(191)
+  answers        Json
+  status         RegistrationStatus @default(PENDING)
+  manual         Boolean            @default(false)
+  consentAt      DateTime
+  consentText    String             @db.Text
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([organizationId, eventId, status])
+  @@index([organizationId, eventId, email])
+  @@index([organizationId, versionId])
+  @@unique([organizationId, id])
 }

@@ -1,5 +1,17 @@
 # Arquitectura
 
+## Inscripciones y participantes
+
+La migración `20261223210000_registrations` deja las inscripciones deshabilitadas por defecto. El evento conserva su publicSlug único y selecciona un único formulario publicado. El servidor comprueba que pertenezca a la organización y evento antes de guardar la configuración y al recuperar su publicación más reciente. La ruta local `/inscripcion/:slug` utiliza GET y POST sobre `/api/portal/:slug` sin crear una sesión. No entrega el listado ni los contactos de participantes, credenciales de acceso, ubicación o borradores. El nombre y descripción del evento, organización, modalidad, fechas y contenido publicado se consideran visibles para quien reciba el enlace.
+
+La API exige un origen permitido en escrituras y limita el portal a 15 envíos por IP y minuto por proceso. Las respuestas HTTP usan no-store. El servidor verifica versión, consentimiento, datos de contacto, tipos, opciones, preguntas obligatorias y claves desconocidas. Un envío de una versión anterior recibe HTTP 409. La inscripción conserva la referencia a FormVersion, respuestas por UUID de pregunta, fecha UTC, canal, texto de autorización y fecha de aceptación. En altas manuales el operador declara haber obtenido autorización.
+
+La transacción de escritura comparte el bloqueo de organización con cambios de evento y publicaciones. Al adquirirlo revisa el estado, plazo, aforo y correo normalizado. El intervalo incluye la apertura y excluye el cierre y el fin del evento. Solo pendientes y confirmadas ocupan plazas. Las bajas se conservan y no se reactivan. Se impide reducir el aforo por debajo de las plazas ocupadas. El bloqueo serializa escrituras incluso entre eventos de una organización, un coste que debe medirse antes de aumentar el tráfico.
+
+El panel privado usa `/api/organizations/:organizationId/registrations`. Se exige events:read junto con registrations:manage para configurar, participants:read para consultar y ambos permisos de participantes para editar, dar de alta o cambiar estados. La exportación está en la interfaz de gestión. Quien pueda leer respuestas puede copiarlas. El CSV usa UTF-8 con BOM, punto y coma, comillas escapadas y protección de celdas contra interpretación como fórmulas. No se registran las respuestas en AuditLog.
+
+La clave compuesta de organización y UUID de inscripción queda disponible para futuras relaciones de asistencia, QR, certificados o comunicaciones. El UUID no autoriza la lectura de datos. Ninguno de esos módulos se activa aquí.
+
 ## Formularios por evento
 
 La migración aditiva `20261223200000_forms` incorpora EventForm y FormVersion. Las claves externas compuestas incluyen organizationId desde la versión hasta el evento. La aplicación no cambia el evento de un formulario guardado. Se permiten varios formularios por evento. Los eventos finalizados o cancelados quedan en consulta.
@@ -10,7 +22,7 @@ El esquema Zod compartido por React y Express valida estructura, tipos, identifi
 
 En cada escritura se bloquea la organización y se comprueban de nuevo la membresía y los permisos. La revisión del borrador aumenta al editar. Una edición obsoleta o una segunda publicación de la misma revisión devuelve HTTP 409. La publicación copia la definición completa a una fila nueva, incrementa la versión y registra la acción en AuditLog en la misma transacción. La API no ofrece operaciones de edición o borrado de versiones.
 
-La futura inscripción deberá referenciar el identificador de FormVersion dentro de la organización y validar las respuestas contra esa definición por identificador de pregunta. La vista previa actual es local al navegador y no transmite respuestas.
+La inscripción referencia FormVersion y valida las respuestas contra esa definición por identificador de pregunta. La vista previa del constructor sigue siendo local al navegador y no transmite respuestas.
 
 ## Eventos de una organización
 

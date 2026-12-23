@@ -4,7 +4,12 @@ import {
   type Definition,
 } from "../../../api/src/modules/formSchema";
 import { Card } from "../ui/Primitives";
-function Answer({ q }: { q: Field }) {
+import {
+  participant,
+  validateAnswers,
+  type Person,
+} from "../../../api/src/modules/registrationData";
+function Answer({ q, values = [] }: { q: Field; values?: string[] }) {
   const { type, required, label, id, options } = q;
   const title = label + (required ? " *" : "");
   if (type === "heading") return <h2>{label}</h2>;
@@ -20,6 +25,7 @@ function Answer({ q }: { q: Field }) {
               name={id}
               required={required && type === "radio"}
               value={option}
+              defaultChecked={values.includes(option)}
             />
             {option}
           </label>
@@ -29,11 +35,16 @@ function Answer({ q }: { q: Field }) {
   if (type === "accept")
     return (
       <label>
-        <input type="checkbox" required={required} name={id} />
+        <input
+          type="checkbox"
+          required={required}
+          name={id}
+          defaultChecked={values.includes("on")}
+        />
         {title}
       </label>
     );
-  const props = { name: id, required };
+  const props = { name: id, required, defaultValue: values[0] ?? "" };
   return (
     <label>
       {title}
@@ -71,7 +82,20 @@ function Answer({ q }: { q: Field }) {
     </label>
   );
 }
-export function FormPreview({ data }: { data: Definition }) {
+export function FormPreview({
+  data,
+  save,
+  person,
+  consent,
+  action,
+}: {
+  data: Definition;
+  save?: (person: Person) => Promise<void>;
+  person?: Person;
+  consent?: string;
+  action?: string;
+}) {
+  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const rgb = data.primary
     .slice(1)
@@ -89,12 +113,50 @@ export function FormPreview({ data }: { data: Definition }) {
           accentColor: data.accent,
         }}
         onChange={() => setMessage("")}
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           const values = new FormData(e.currentTarget);
           const missing = data.fields.find(
             (q) => q.type === "multiple" && q.required && !values.has(q.id),
           );
+          if (save && !missing) {
+            const answers = Object.fromEntries(
+              data.fields
+                .map((q) => [
+                  q.id,
+                  values
+                    .getAll(q.id)
+                    .map(String)
+                    .filter((s) => s.trim()),
+                ])
+                .filter(([, v]) => v?.length),
+            );
+            const parsed = participant.safeParse({
+              name: values.get("contactName"),
+              email: values.get("contactEmail"),
+              answers,
+            });
+            if (
+              !parsed.success ||
+              !validateAnswers(data, parsed.data.answers)
+            ) {
+              setMessage(
+                "Revisa los datos de contacto, el teléfono y las respuestas.",
+              );
+              return;
+            }
+            setBusy(true);
+            try {
+              await save(parsed.data);
+            } catch (err) {
+              setMessage(
+                err instanceof Error ? err.message : "No se pudo guardar.",
+              );
+            } finally {
+              setBusy(false);
+            }
+            return;
+          }
           setMessage(
             missing
               ? "Elige al menos una opción en «" + missing.label + "»."
@@ -112,22 +174,55 @@ export function FormPreview({ data }: { data: Definition }) {
         <strong
           style={{ borderLeft: "4px solid " + data.accent, paddingLeft: 12 }}
         >
-          {data.welcome || "Vista previa"}
+          {data.welcome || (save ? "Inscripción" : "Vista previa")}
         </strong>
         <h2>{data.title}</h2>
         {data.description && <p>{data.description}</p>}
         {data.instructions && <p>{data.instructions}</p>}
+        {save && (
+          <>
+            <label>
+              Nombre del participante *
+              <input
+                required
+                minLength={2}
+                maxLength={160}
+                name="contactName"
+                defaultValue={person?.name}
+              />
+            </label>
+            <label>
+              Correo de contacto *
+              <input
+                required
+                type="email"
+                maxLength={191}
+                name="contactEmail"
+                defaultValue={person?.email}
+              />
+            </label>
+          </>
+        )}
         {data.fields.map((q) => (
-          <Answer q={q} key={q.id} />
+          <Answer q={q} key={q.id} values={person?.answers[q.id]} />
         ))}
+        {consent && (
+          <label>
+            <input type="checkbox" required />
+            {consent} *
+          </label>
+        )}
         <small>
-          * Obligatoria · Esta prueba no registra ni envía respuestas.
+          {save
+            ? "* Campo obligatorio"
+            : "* Obligatoria · Esta prueba no registra ni envía respuestas."}
         </small>
         <button
           className="button"
+          disabled={busy}
           style={{ background: data.primary, color: dark ? "white" : "black" }}
         >
-          {data.button}
+          {busy ? "Guardando…" : action || data.button}
         </button>
         {message && <strong role="status">{message}</strong>}
       </form>

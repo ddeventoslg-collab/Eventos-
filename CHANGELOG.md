@@ -1,5 +1,11 @@
 # Changelog
 
+## Fase 6 — Inscripciones y participantes
+
+- Fase 5 completada tras confirmar la creación manual de formularios.
+- Portal sin cuenta, consentimiento, control de cupos y duplicados por evento. Se conserva la versión publicada que recibió cada respuesta.
+- Administración de participantes, búsqueda, filtros, orden, estados, altas manuales, auditoría y exportación CSV de la selección.
+
 ## Fase 5 — Formularios personalizados
 
 - Cierre de la Fase 4 tras la confirmación manual del usuario.

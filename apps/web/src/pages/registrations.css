@@ -1,0 +1,31 @@
+.registration-portal {
+  max-width: 760px;
+  margin: auto;
+  padding: clamp(14px, 4vw, 32px);
+  min-height: 100vh;
+  align-content: start;
+}
+.registration-portal h1 {
+  font-weight: 750;
+  font-size: clamp(24px, 4vw, 34px);
+  line-height: 1.2;
+}
+.participant-row {
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.participant-row:hover {
+  background: var(--surface-soft);
+  color: var(--primary);
+}
+.form-page .form-tools > label {
+  max-width: 100%;
+}
+.form-page .form-tools input[type="datetime-local"] {
+  width: 100%;
+  min-width: 0;
+}
+.form-page .text-link:disabled {
+  opacity: 0.5;
+}

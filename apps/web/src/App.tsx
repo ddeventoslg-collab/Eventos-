@@ -2,6 +2,8 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AppShell } from "./layout/AppShell";
 import { Events } from "./pages/Events";
 import { Forms } from "./pages/Forms";
+import { Participants } from "./pages/Participants";
+import { RegistrationPortal } from "./pages/RegistrationPortal";
 import { LandingPage, NotFoundPage } from "./pages/PublicPages";
 import { DashboardPage, WorkspacePage } from "./pages/WorkspacePages";
 import { navigation } from "./navigation";
@@ -20,6 +22,7 @@ export function App() {
     <ThemeProvider>
       <BrowserRouter>
         <Routes>
+          <Route path="/inscripcion/:slug" element={<RegistrationPortal />} />
           <Route path="/" element={<LandingPage />} />
           <Route
             path="/iniciar-sesion"
@@ -68,6 +71,8 @@ export function App() {
                         "/app/dashboard",
                         "/app/eventos",
                         "/app/formularios",
+                        "/app/inscripciones",
+                        "/app/participantes",
                         "/app/perfil",
                         "/app/organizaciones",
                         "/app/usuarios",
@@ -97,6 +102,8 @@ export function App() {
                 />
                 <Route path="/app/eventos" element={<Events />} />
                 <Route path="/app/formularios" element={<Forms />} />
+                <Route path="/app/inscripciones" element={<Participants />} />
+                <Route path="/app/participantes" element={<Participants />} />
                 <Route path="/app/formularios/:formId" element={<Forms />} />
                 <Route path="/app/eventos/nuevo" element={<Events create />} />
                 <Route path="/app/eventos/:id" element={<Events />} />

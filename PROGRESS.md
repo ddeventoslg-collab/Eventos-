@@ -2,7 +2,21 @@
 
 ## Estado actual
 
+### Fase 6 — Inscripciones y gestión de participantes
+
+Se respaldaron eventflow_qr y eventflow_qr_test en storage. Ambos volcados SQL incluyeron las 18 tablas y el marcador de finalización. La migración aditiva `20261223210000_registrations` se aplicó con eventflow_migrate primero en pruebas y después en desarrollo. El cliente se regeneró sin actualizar dependencias. Prisma confirmó diez migraciones al día.
+
+El portal permite inscribirse sin cuenta y el panel permite configurar un formulario publicado por evento. La prueba de concurrencia con dos solicitudes para un único cupo devolvió una respuesta 201 y una 409. La prueba del navegador detectó un conteo desactualizado al cambiar de Inscripciones a Participantes. Se corrigió la consulta al navegar entre paneles y se repitió el flujo con un visitante sin sesión y un administrador en ventanas independientes.
+
+Vitest pasó 43/43 en 18 archivos, incluidos los 12 tipos de respuesta, aislamiento entre organizaciones, permisos parciales, duplicados, aforo, control de versión, rechazo de envíos fuera de plazo, cancelación y límite de solicitudes. Pasaron ESLint, TypeScript y build. Rollup descartó dos anotaciones de comentarios de Zod. El portal móvil y el panel superaron la prueba de inscripción sin cuenta, edición, alta manual, confirmación, rechazo y descarga de CSV filtrado con una celda de prueba protegida. No se abrió el CSV en Excel.
+
+Playwright terminó con 17/17 en Chrome con tres trabajadores. En dos ejecuciones anteriores falló el recorrido de invitaciones. La prueba nueva ahora prepara su evento por la API real para reducir el tráfico repetido sin cambiar los límites del servidor. El formato también pasó.
+
+Límites del entorno local. El panel procesa en memoria los registros del evento, el limitador por IP se reinicia con la API y el enlace localhost se usa en el mismo equipo. El consentimiento es un texto básico para pruebas que requiere revisión previa al uso con datos reales. La subfase 3.7 sigue abierta. No hay despliegue público ni funcionalidades de Fase 7.
+
 ### Fase 5 — Constructor de formularios
+
+Completada en el commit local `a5ab9c6`. El usuario confirmó la creación manual de formularios.
 
 Se comprobaron los respaldos SQL de las 16 tablas originales en cada base antes de aplicar `20261223200000_forms`. La cuenta de pruebas rechazó CREATE en la primera instrucción. Tras verificar la ausencia de tablas parciales, se marcó el intento fallido como revertido y se aplicó la migración con eventflow_migrate en pruebas y desarrollo. Se regeneró el cliente existente y Prisma confirmó nueve migraciones al día. No se ampliaron permisos.
 
