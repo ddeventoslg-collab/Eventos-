@@ -12,7 +12,7 @@ import {
   type Layout,
 } from "../modules/mailDesign.js";
 import { reveal } from "../modules/qr.js";
-import { ProviderError } from "./mailProviders.js";
+import { ProviderError, trial } from "./mailProviders.js";
 const bytes = (src: string) => Buffer.from(src.split(",")[1]!, "base64");
 async function image(src: string) {
   if (!src) return "";
@@ -131,6 +131,17 @@ export async function compose(
       })
     : null;
   const test = kind === "TEST";
+  if (
+    trial.active &&
+    (!trial.event(event.name) ||
+      job.promotional ||
+      !trial.permits(
+        account.provider,
+        account.senderEmail,
+        row?.email ?? (test ? account.senderEmail : ""),
+      ))
+  )
+    throw new ProviderError("TRIAL");
   const qr = ["QR", "RESEND_QR"].includes(kind),
     cert = ["CERTIFICATE", "RESEND_PDF"].includes(kind);
   if (!test) {

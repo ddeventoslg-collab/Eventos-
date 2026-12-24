@@ -14,6 +14,7 @@ import {
 } from "../../../api/src/modules/mailDesign";
 import { statusLabels } from "../../../api/src/modules/registrationData";
 import "./mail.css";
+import { gmailCheck } from "./gmailCheck";
 type Account = {
   id: string;
   senderEmail: string;
@@ -36,6 +37,7 @@ type Catalog = {
   local: boolean;
   external: boolean;
   gmailReady: boolean;
+  gmailTrial: boolean;
   hosts: string[];
 };
 type Person = {
@@ -194,20 +196,37 @@ function Workspace({ path, base }: { path: string; base: string }) {
     if (!callback.current && params.has("state")) {
       callback.current = true;
       history.replaceState(null, "", location.pathname);
-      void eventsApi(base, "POST", {
-        action: "callback",
-        state: params.get("state"),
-        code: params.get("code"),
-      })
-        .then(() => {
-          tell("Cuenta Gmail conectada.");
-          refresh((n) => n + 1);
-        })
-        .catch(() =>
+      if (params.has("error") || !params.get("code")) {
+        queueMicrotask(() =>
           tell(
-            "No se concedió la autorización de Gmail. Revisa la configuración y vuelve a intentarlo.",
+            "Google no concedió el acceso. Vuelve a autorizar Gmail y selecciona el permiso de envío.",
           ),
         );
+      } else if (
+        params.getAll("iss").length !== 1 ||
+        params.get("iss") !== "https://accounts.google.com" ||
+        params.getAll("state").length !== 1 ||
+        params.getAll("code").length !== 1
+      ) {
+        queueMicrotask(() =>
+          tell(
+            "El retorno de Google no identifica un emisor válido o incluye parámetros repetidos. Vuelve a autorizar Gmail.",
+          ),
+        );
+      } else
+        void eventsApi(base, "POST", {
+          action: "callback",
+          iss: params.get("iss"),
+          state: params.get("state"),
+          code: params.get("code"),
+        })
+          .then(() => {
+            tell("Cuenta Gmail conectada.");
+            refresh((n) => n + 1);
+          })
+          .catch((error: Error) =>
+            tell("No se conectó Gmail. " + error.message),
+          );
     }
     eventsApi<Catalog>(base)
       .then((c) => {
@@ -254,11 +273,15 @@ function Workspace({ path, base }: { path: string; base: string }) {
       {catalog && (
         <fieldset className="form-stack mail-panel" disabled={busy}>
           <p>
-            {catalog.local
-              ? "Modo local · Los mensajes se guardan en el buzón privado sin salir del equipo."
-              : catalog.external
-                ? "Modo externo · Envíos reales habilitados."
-                : "Envíos externos desactivados."}
+            {catalog.gmailTrial && (!catalog.external || !catalog.gmailReady)
+              ? "Prueba de Gmail bloqueada. Revisa el cliente OAuth independiente y la dirección autorizada en la API."
+              : catalog.gmailTrial
+                ? "Prueba real de Gmail · Solo tu dirección autorizada y eventos cuyo nombre empiece por [PRUEBA GMAIL]. Usa datos ficticios."
+                : catalog.local
+                  ? "Modo local · Los mensajes se guardan en el buzón privado sin salir del equipo."
+                  : catalog.external
+                    ? "Modo externo · Envíos reales habilitados."
+                    : "Envíos externos desactivados."}
           </p>
           <label>
             Evento de comunicación
@@ -279,6 +302,53 @@ function Workspace({ path, base }: { path: string; base: string }) {
             </select>
           </label>
           {path === "/cuentas" && <Accounts {...{ catalog, post }} />}
+          {path === "/cuentas" &&
+            catalog.gmailTrial &&
+            catalog.external &&
+            catalog.accounts
+              .filter(
+                (a) =>
+                  a.provider === "GOOGLE" &&
+                  !a.localOnly &&
+                  a.status === "CONNECTED",
+              )
+              .map((a) => (
+                <Card key={a.id} className="form-block">
+                  <h2>Verificación de Gmail</h2>
+                  <p>
+                    Se creará un evento de prueba con un participante ficticio y
+                    un certificado sin validez. Mantén esta pantalla abierta
+                    durante la prueba. Revisa antes el historial para evitar
+                    repetirla.
+                  </p>
+                  <button
+                    className="button button-primary"
+                    onClick={async () => {
+                      if (
+                        !confirm(
+                          "¿Autorizas registrar tu correo como participante de prueba y enviar a tu misma cuenta cinco mensajes de prueba, incluidos el QR y el certificado?",
+                        )
+                      )
+                        return;
+                      lock(true);
+                      try {
+                        await gmailCheck(base, a, tell);
+                      } catch (e) {
+                        tell(
+                          "Prueba detenida. " +
+                            (e as Error).message +
+                            " Revisa el historial antes de repetir.",
+                        );
+                      } finally {
+                        lock(false);
+                        refresh((n) => n + 1);
+                      }
+                    }}
+                  >
+                    Probar cinco mensajes en mi Gmail
+                  </button>
+                </Card>
+              ))}
           {path === "/plantillas" && (
             <Templates {...{ catalog, post, base, event }} />
           )}

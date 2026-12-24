@@ -92,6 +92,14 @@ test("Comunicaciones, automatizaciones, adjuntos y recuperación de cola", async
     const post = (body: object, path = base) =>
       client.post(path).set(headers).send(body);
     await client.get(base).expect(401);
+    for (const iss of [undefined, "https://example.test"]) {
+      await post({
+        action: "callback",
+        iss,
+        code: "demo",
+        state: "demo",
+      }).expect(400);
+    }
     await client
       .post(base)
       .set("Cookie", headers.Cookie)

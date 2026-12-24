@@ -26,6 +26,8 @@ export async function rights(
   };
 }
 const causes: Record<string, string> = {
+  TRIAL: "Bloqueado por el límite de pruebas de Gmail.",
+  CLIENT: "Verifica el cliente de envío y la activación de Gmail API.",
   PAUSED: "Revisa remitente, permisos y modo de envío.",
   REAUTH: "Vuelve a vincular el remitente.",
   UNKNOWN: "Resultado incierto. Comprueba con el proveedor antes de reenviar.",
@@ -189,7 +191,7 @@ export async function processOne(
           ? "PAUSED"
           : code === "UNKNOWN"
             ? "UNKNOWN"
-            : code === "STALE"
+            : code === "STALE" || code === "TRIAL"
               ? "CANCELLED"
               : "FAILED";
     if (code === "REAUTH")

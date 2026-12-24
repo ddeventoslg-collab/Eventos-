@@ -44,6 +44,8 @@ if (testing) {
     CORS_ORIGIN: origin,
     PUBLIC_APP_URL: origin,
     EVENT_MAIL_MODE: "local",
+    EVENT_GMAIL_TEST_ONLY: "0",
+    EVENT_GMAIL_TEST_ADDRESS: "",
     TOKEN_ENCRYPTION_KEY: require("node:crypto")
       .randomBytes(32)
       .toString("base64"),

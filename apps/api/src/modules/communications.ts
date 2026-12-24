@@ -6,12 +6,14 @@ import { mailDesign, triggers, type Layout } from "./mailDesign.js";
 import { sanitizeLayout } from "../services/mailContent.js";
 import {
   external,
+  trial,
   local,
   hosts,
   seal,
   smtp,
   smtpInput,
   gmailReady,
+  GmailFailure,
   startGmail,
   finishGmail,
 } from "../services/mailProviders.js";
@@ -28,6 +30,7 @@ const command = z.discriminatedUnion("action", [
   z
     .object({
       action: z.literal("callback"),
+      iss: z.literal("https://accounts.google.com"),
       state: key,
       code: z.string().min(1).max(4096),
     })
@@ -172,7 +175,8 @@ export function communications(db: PrismaClient) {
       events,
       local,
       external,
-      hosts,
+      hosts: trial.active ? [] : hosts,
+      gmailTrial: trial.active,
       gmailReady,
     });
   });
@@ -327,6 +331,7 @@ export function communications(db: PrismaClient) {
               organizationId,
               "emails:connect",
             ) ||
+            (trial.active && x.action === "smtp") ||
             (x.action !== "local" && !res.locals.auth.user.emailVerifiedAt)
           ) {
             res.status(403).json({ error: errors[403] });
@@ -349,6 +354,7 @@ export function communications(db: PrismaClient) {
               session,
               x.state,
               x.code,
+              x.iss,
             );
             connection = {
               email,
@@ -377,7 +383,18 @@ export function communications(db: PrismaClient) {
             };
           } else throw Error();
         }
-      } catch {
+      } catch (err) {
+        if (x.action === "callback" || x.action === "gmail") {
+          const failure =
+            err instanceof GmailFailure
+              ? err
+              : new GmailFailure(
+                  x.action === "gmail" ? "discovery" : "encryption",
+                );
+          console.warn("[Gmail] OAuth", { stage: failure.stage });
+          res.status(400).json({ error: failure.message });
+          return;
+        }
         res.status(400).json({
           error:
             x.action === "template"
@@ -415,6 +432,7 @@ export function communications(db: PrismaClient) {
             )
               return 403;
             const { email, ...credentials } = connection;
+            if (!trial.permits(credentials.provider, email, email)) return 403;
             const where = {
               organizationId_senderEmail: {
                 organizationId,
@@ -582,6 +600,9 @@ export function communications(db: PrismaClient) {
             where: { organizationId, id: eventId },
           });
           if (!event) return 404;
+          if (!trial.event(event.name)) {
+            return 412;
+          }
           const senderId = x.action === "sender" ? x.id : event.senderEmailId;
           if (
             !senderId ||
@@ -678,6 +699,11 @@ export function communications(db: PrismaClient) {
                 select: { id: true, email: true },
               });
           if (
+            trial.active &&
+            (x.promotional || rows.some((row) => !trial.recipient(row.email)))
+          )
+            return 412;
+          if (
             !test &&
             (rows.length !== x.ids.length ||
               new Set(rows.map((r) => r.email.toLowerCase())).size !==
@@ -740,7 +766,12 @@ export function communications(db: PrismaClient) {
         { timeout: 15000 },
       );
       if (typeof result === "number") {
-        res.status(result).json({ error: errors[result] });
+        res.status(result).json({
+          error:
+            result === 412
+              ? "Usa un evento con prefijo [PRUEBA GMAIL] y solo la dirección autorizada, sin promociones."
+              : errors[result],
+        });
         return;
       }
       res.json(result);
