@@ -4,6 +4,7 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { env } from "../config/env.js";
+import { automatic } from "../services/mailSchedule.js";
 import { authorizeMembership } from "../security/permissions.js";
 import { summary } from "./attendance.js";
 import { cleanImages, renderCertificate } from "./certificatePdf.js";
@@ -485,5 +486,13 @@ async function issue(
   });
   await audit(previous ? "reissue" : "issue", rowOut.id);
   if (input.exception) await audit("exception", rowOut.id);
+  await automatic(
+    tx,
+    organizationId,
+    eventId,
+    ["CERTIFICATE"],
+    registrationId,
+    rowOut.id,
+  );
   return rowOut;
 }

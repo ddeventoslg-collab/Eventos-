@@ -18,6 +18,7 @@ import { PlatformPage } from "./pages/PlatformPage";
 import { AccountFlows, LocalMailbox } from "./auth/AccountFlows";
 import { OAuthCompletion, OAuthWaiting } from "./auth/OAuthCompletion";
 
+const Mail = lazy(() => import("./pages/Mail"));
 const Certificates = lazy(() => import("./pages/Certificates"));
 const CertificateCheck = lazy(() => import("./pages/CertificateCheck"));
 const Attendance = lazy(() => import("./pages/Attendance"));
@@ -29,6 +30,14 @@ export function App() {
     <ThemeProvider>
       <BrowserRouter>
         <Routes>
+          <Route
+            path="/baja"
+            element={
+              <Suspense>
+                <Mail unsubscribe />
+              </Suspense>
+            }
+          />
           <Route path="/inscripcion/:slug" element={<RegistrationPortal />} />
           <Route
             path="/verificar"
@@ -90,6 +99,10 @@ export function App() {
                         "/app/participantes",
                         "/app/escaner",
                         "/app/asistencias",
+                        "/app/correos",
+                        "/app/correos/cuentas",
+                        "/app/correos/plantillas",
+                        "/app/correos/historial",
                         "/app/certificados/plantillas",
                         "/app/certificados/emitidos",
                         "/app/certificados/verificacion",
@@ -105,6 +118,14 @@ export function App() {
                       element={<WorkspacePage item={item} />}
                     />
                   ))}
+                <Route
+                  path="/app/correos/*"
+                  element={
+                    <Suspense>
+                      <Mail />
+                    </Suspense>
+                  }
+                />
                 <Route path="/app/perfil" element={<SecurityPage />} />
                 <Route path="/app/usuarios" element={<TeamRoute />} />
                 <Route path="/app/plataforma" element={<PlatformPage />} />

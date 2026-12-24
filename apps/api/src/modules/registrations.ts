@@ -1,5 +1,7 @@
 import { Router, type RequestHandler } from "express";
 import { issue, revoke } from "./qr.js";
+import { randomUUID } from "node:crypto";
+import { automatic } from "../services/mailSchedule.js";
 import rateLimit from "express-rate-limit";
 import type { PrismaClient, Prisma, Event } from "@prisma/client";
 import { allowedOrigins } from "../config/env.js";
@@ -168,7 +170,7 @@ function mutation(
         const id = String(req.params.id);
         const row = await tx.registration.findFirst({
           where: { ...scope, id },
-          select: { status: true, versionId: true },
+          select: { status: true, versionId: true, email: true },
         });
         if (!row) return 404;
         if (row.status === "CANCELLED" || row.status === "REJECTED") return 409;
@@ -188,6 +190,16 @@ function mutation(
           if (change.data.status === "CONFIRMED")
             await issue(tx, ref, actorId!);
           else await revoke(tx, ref, actorId!);
+          if (change.data.status === "CONFIRMED")
+            await automatic(
+              tx,
+              organizationId,
+              eventId,
+              ["CONFIRMED", "QR", "REMINDER", "THANKS"],
+              id,
+            );
+          if (change.data.status === "REJECTED")
+            await automatic(tx, organizationId, eventId, ["REJECTED"], id);
           await log(id, change.data.status.toLowerCase());
         } else {
           const version = await tx.formVersion.findFirst({
@@ -204,9 +216,28 @@ function mutation(
           )
             return 400;
           if (await duplicate(person.data.email, id)) return 409;
+          if (row.email !== person.data.email) {
+            await tx.mailJob.updateMany({
+              where: {
+                organizationId,
+                eventId,
+                registrationId: id,
+                state: { in: ["PENDING", "PAUSED", "DISABLED", "FAILED"] },
+              },
+              data: {
+                state: "CANCELLED",
+                error: "Cambio de correo del participante",
+              },
+            });
+          }
           await tx.registration.update({
             where: { ...scope, id },
-            data: person.data,
+            data: {
+              ...person.data,
+              ...(row.email !== person.data.email
+                ? { promoAt: null, promoToken: null }
+                : {}),
+            },
           });
           await log(id, "edit");
         }
@@ -235,6 +266,9 @@ function mutation(
           email,
           answers,
           manual: !isPublic,
+          ...(isPublic && parsed.data.promo
+            ? { promoAt: new Date(), promoToken: randomUUID() }
+            : {}),
           consentAt: new Date(),
           consentText: isPublic
             ? consent(event.organization.name)
@@ -242,6 +276,7 @@ function mutation(
         },
         select: { id: true },
       });
+      await automatic(tx, organizationId, eventId, ["RECEIVED"], row.id);
       await log(row.id, action);
       return { id: row.id, confirmation: definition.confirmation };
     });

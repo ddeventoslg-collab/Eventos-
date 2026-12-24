@@ -88,9 +88,11 @@ export function FormPreview({
   person,
   consent,
   action,
+  promotions,
 }: {
   data: Definition;
-  save?: (person: Person) => Promise<void>;
+  save?: (person: Person, promo?: boolean) => Promise<void>;
+  promotions?: boolean;
   person?: Person;
   consent?: string;
   action?: string;
@@ -147,7 +149,7 @@ export function FormPreview({
             }
             setBusy(true);
             try {
-              await save(parsed.data);
+              await save(parsed.data, values.has("promo"));
             } catch (err) {
               setMessage(
                 err instanceof Error ? err.message : "No se pudo guardar.",
@@ -206,6 +208,12 @@ export function FormPreview({
         {data.fields.map((q) => (
           <Answer q={q} key={q.id} values={person?.answers[q.id]} />
         ))}
+        {promotions && (
+          <label>
+            <input type="checkbox" name="promo" /> Deseo recibir promociones del
+            organizador sobre este evento. Puedo darme de baja en cada mensaje.
+          </label>
+        )}
         {consent && (
           <label>
             <input type="checkbox" required />

@@ -1,5 +1,15 @@
 # Arquitectura
 
+## Comunicaciones por organización
+
+La API valida membresía, permisos de eventos, participantes y comunicaciones, propiedad del remitente y permisos de adjuntos. La conexión Gmail usa OAuth separado con estado, nonce, PKCE y retorno vinculado a sesión y organización. SMTP restringe servidores y exige TLS. Las credenciales persistentes usan AES-256-GCM con contexto de organización y dirección. Desconectar retira el secreto local y pausa trabajos. Al cambiar de remitente se desactivan las reglas para su revisión.
+
+Las operaciones de negocio encolan en MariaDB dentro de su transacción. MailRule configura cada disparador y MailTemplate versiona las ediciones mediante revisión. MailJob usa huellas únicas para disparadores y claves de lote para reintentos del mismo comando. Una nueva solicitud con otro lote constituye un envío nuevo. Se compone un MIME por persona y se valida la vigencia del adjunto. El buzón local guarda el MIME privado. Gmail utiliza [messages.send](https://developers.google.com/workspace/gmail/api/guides/sending). La baja promocional cancela trabajos pendientes. El operador debe clasificar correctamente el contenido.
+
+El proceso de API reserva trabajos bajo bloqueo de organización y transición condicional, libera la transacción antes de transmitir y vuelve a validar el remitente. Intervalos mínimos por cuenta externa de 3 segundos en Gmail y 6 en SMTP, con límite local configurable de 100 por 24 horas por defecto. Los fallos temporales explícitos admiten tres reintentos tras 30, 120 y 480 segundos. Una transmisión incierta o en curso durante más de cinco minutos pasa a UNKNOWN y requiere conciliación manual para evitar duplicados. No hay garantía de entrega ni de retirada de una transmisión ya iniciada.
+
+Antes de producción se deben probar credenciales, revocación y cuotas reales, validar retención de MIME y auditorías, analizar archivos contra malware y medir la cola con volúmenes representativos. La validación estructural de PDF e imágenes tiene alcance limitado.
+
 ## Certificados
 
 `20261224020000_certificates` añade tres tablas en MariaDB. CertificateTemplate conserva versiones inmutables agrupadas por organización y serie. Certification fija la plantilla, intensidad, umbral y revisión por organización, evento y tipo. Certificate conserva el PDF original, su huella, los datos públicos mínimos, el criterio aplicado, porcentaje, referencia a la inscripción y plantilla, estado y justificaciones. Las claves compuestas limitan los vínculos a la organización. El índice único por organización, inscripción, tipo y active admite un vigente y múltiples históricos con NULL.

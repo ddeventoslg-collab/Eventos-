@@ -43,6 +43,13 @@ if (testing) {
     PORT: "3001",
     CORS_ORIGIN: origin,
     PUBLIC_APP_URL: origin,
+    EVENT_MAIL_MODE: "local",
+    TOKEN_ENCRYPTION_KEY: require("node:crypto")
+      .randomBytes(32)
+      .toString("base64"),
+    GMAIL_CLIENT_ID: "",
+    GMAIL_CLIENT_SECRET: "",
+    EVENT_SMTP_HOSTS: "",
     MAIL_TRANSPORT: "local",
     LOCAL_MAILBOX_ENABLED: "1",
     MAIL_REAL_SEND_ENABLED: "0",

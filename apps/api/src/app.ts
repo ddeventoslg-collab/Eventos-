@@ -1,4 +1,5 @@
 import cookieParser from "cookie-parser";
+import { unsubscribe } from "./modules/communications.js";
 import { portalRouter } from "./modules/registrations.js";
 import cors from "cors";
 import express, {
@@ -58,6 +59,10 @@ export const createApp = ({
     "/api/organizations/:organizationId/certificates/template",
     express.json({ limit: "4mb" }),
   );
+  app.use(
+    "/api/organizations/:organizationId/mail",
+    express.json({ limit: "4mb" }),
+  );
   app.use("/api/organizations", express.json({ limit: "420kb" }));
   app.use("/api/portal", express.json({ limit: "420kb" }));
   app.use(express.json({ limit: "10kb" }));
@@ -93,6 +98,7 @@ export const createApp = ({
   });
 
   if (prisma) {
+    app.use("/api/unsubscribe", unsubscribe(prisma));
     app.use("/api/verify", verification(prisma));
     app.use("/api/portal", portalRouter(prisma));
     const mail = mailer ?? createTransactionalMail(prisma);

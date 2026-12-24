@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { automatic, reschedule } from "../services/mailSchedule.js";
 import { fitsSchedule } from "./attendance.js";
 import type { PrismaClient, Prisma } from "@prisma/client";
 import { Router } from "express";
@@ -263,6 +264,17 @@ export function eventRouter(prisma: PrismaClient) {
             data: input.success ? input.data : { status: transition!.to },
             select: visible,
           });
+          if (operation === "cancel")
+            await automatic(tx, organizationId, id, ["CANCELLED"]);
+          if (
+            input.success &&
+            (current.location !== event.location ||
+              current.timezone !== event.timezone ||
+              current.startsAt?.getTime() !== event.startsAt?.getTime() ||
+              current.endsAt?.getTime() !== event.endsAt?.getTime())
+          )
+            await automatic(tx, organizationId, id, ["CHANGED"]);
+          await reschedule(tx, organizationId, id);
         }
         await tx.auditLog.create({
           data: {

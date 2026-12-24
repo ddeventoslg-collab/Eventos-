@@ -81,12 +81,14 @@ function PublicForm({ path }: { path: string }) {
         <FormPreview
           data={event.definition}
           consent={event.consent}
-          save={async (person) => {
+          promotions
+          save={async (person, promo) => {
             setReceipt(
               await eventsApi(path, "POST", {
                 ...person,
                 versionId: event.versionId,
                 consent: true,
+                promo,
               }),
             );
           }}

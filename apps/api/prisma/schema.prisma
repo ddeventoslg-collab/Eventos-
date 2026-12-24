@@ -95,6 +95,7 @@ model AuthIdentity {
 }
 
 model Organization {
+  mailTemplates        MailTemplate[]
   certificateTemplates CertificateTemplate[]
   id                   String                @id @default(cuid())
   name                 String                @db.VarChar(191)
@@ -248,6 +249,8 @@ model AuditLog {
 }
 
 model EmailAccount {
+  localOnly             Boolean            @default(false)
+  nextSend              DateTime?
   id                    String             @id @default(cuid())
   organizationId        String
   ownerUserId           String
@@ -280,6 +283,8 @@ enum EventMode {
 }
 
 model Event {
+  mailRules          MailRule[]
+  mailJobs           MailJob[]
   certification      Certification[]
   attendancePlan     AttendancePlan?
   id                 String          @id @default(cuid())
@@ -356,6 +361,8 @@ enum RegistrationStatus {
 }
 
 model Registration {
+  promoAt        DateTime?
+  promoToken     String?              @unique
   certificates   Certificate[]
   attendance     AttendanceRevision[]
   passes         QrPass[]
@@ -477,4 +484,55 @@ model Certificate {
 
   @@unique([organizationId, registrationId, kind, active])
   @@index([organizationId, templateId])
+}
+
+model MailTemplate {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  title          String       @db.VarChar(100)
+  design         Json
+  revision       Int
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
+}
+
+model MailRule {
+  organizationId String
+  eventId        String
+  event          Event   @relation(fields: [organizationId, eventId], references: [organizationId, id], onDelete: Restrict)
+  kind           String  @db.VarChar(24)
+  templateId     String?
+  minutes        Int
+  enabled        Boolean
+  actorId        String
+
+  @@id([organizationId, eventId, kind])
+}
+
+model MailJob {
+  id             String   @id @default(uuid())
+  organizationId String
+  eventId        String
+  event          Event    @relation(fields: [organizationId, eventId], references: [organizationId, id], onDelete: Restrict)
+  senderId       String
+  registrationId String?
+  actorId        String
+  kind           String   @db.VarChar(24)
+  batch          String
+  fingerprint    String   @unique @db.Char(64)
+  templateId     String?
+  certificateId  String?
+  promotional    Boolean  @default(false)
+  scheduled      DateTime
+  state          String   @default("PENDING") @db.VarChar(24)
+  attempts       Int      @default(0)
+  error          String?
+  localMime      Bytes?   @db.MediumBlob
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId, state, scheduled])
+  @@index([organizationId, eventId, createdAt])
 }

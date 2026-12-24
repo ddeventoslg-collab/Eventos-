@@ -22,7 +22,7 @@ function identifier(pass: Ref & { id: string }) {
       .digest("base64url")
   );
 }
-function reveal(pass: Ref & { id: string; digest: string }) {
+export function reveal(pass: Ref & { id: string; digest: string }) {
   const code = identifier(pass);
   if (hashToken(code) !== pass.digest) throw Error("Revisa la clave QR");
   return { id: pass.id, registrationId: pass.registrationId, code };

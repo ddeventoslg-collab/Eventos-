@@ -1,5 +1,21 @@
 # EventFlow QR
 
+## Comunicaciones del evento en local
+
+1. Inicia la API y la web con `npm run dev`. Entra con el organizador y elige su organización. En [Cuentas conectadas](http://localhost:5173/app/correos/cuentas) pulsa **Conectar buzón local**.
+2. En [Comunicaciones](http://localhost:5173/app/correos) selecciona evento y remitente, guarda y envía una prueba a tu cuenta. El proceso de la API continúa aunque cierres la pestaña.
+3. En [Plantillas](http://localhost:5173/app/correos/plantillas) prueba un asunto como «Hola {{nombre}}», personaliza contenido, imagen, enlace, botón y colores. Guarda y prueba la versión guardada. Si la plantilla tiene trabajos pendientes, duplica antes de editar.
+4. Activa y guarda cada regla deseada por evento antes de confirmar una inscripción o emitir un certificado. Para participantes anteriores usa los reenvíos. Filtra y selecciona destinatarios para programar lotes. Las promociones requieren consentimiento específico y permiten la baja.
+5. En [Historial](http://localhost:5173/app/correos/historial) selecciona el evento y descarga el archivo .eml del buzón local. Comprueba destinatario, personalización y adjuntos en un lector de correo. Protege estas descargas como datos personales. «Aceptado» solo acredita la aceptación del proveedor.
+
+### Preparación externa pendiente de autorización
+
+Conserva `EVENT_MAIL_MODE=local` y `MAIL_REAL_SEND_ENABLED=0` durante las pruebas. Los mensajes de eventos nunca utilizan el remitente general de recuperación de cuentas. Guarda los secretos únicamente en apps/api/.env ignorado. Conserva la clave existente `TOKEN_ENCRYPTION_KEY` de 32 bytes en base64 y respáldala de forma segura.
+
+- Gmail. En Google Cloud habilita Gmail API, configura la pantalla de consentimiento y añade el organizador como usuario de prueba. Crea un [cliente OAuth web independiente](https://developers.google.com/identity/protocols/oauth2/web-server) con retorno exacto `http://localhost:5173/app/correos/cuentas` si ese es el origen de PUBLIC_APP_URL. Define GMAIL_CLIENT_ID y GMAIL_CLIENT_SECRET sin cambiar GOOGLE_CLIENT_ID ni el inicio de sesión. Autoriza identidad, correo y [gmail.send](https://developers.google.com/workspace/gmail/api/auth/scopes) desde Cuentas conectadas con una cuenta de EventFlow verificada. Para retirar el consentimiento también en Google, revoca allí el acceso del cliente de envío.
+- SMTP. Define EVENT_SMTP_HOSTS con los nombres exactos de servidores de confianza separados por comas. Usa el correo verificado como usuario y la contraseña de aplicación del proveedor en la pantalla de conexión. Admite TLS en 465 o STARTTLS obligatorio en 587.
+- Antes de habilitar salidas revisa pendientes, permisos, límites y consentimiento. Desconecta primero el buzón local si coincide la dirección. Solo tras autorización expresa configura EVENT_MAIL_MODE=external y MAIL_REAL_SEND_ENABLED=1, revisa también el transporte de cuentas que comparte el interruptor, reinicia la API y selecciona el remitente por evento. Verifica con una prueba dirigida a tu propia cuenta antes de activar reglas. Fuera de localhost exige HTTPS.
+
 ## Certificados en local
 
 1. En [Plantillas](http://localhost:5173/app/certificados/plantillas) elige el formato y la orientación o escribe las dimensiones en milímetros. Elige un evento para disponer de sus preguntas publicadas. Mueve las capas arrastrándolas, redimensiónalas con la esquina o ajusta sus porcentajes. Usa «Atrás» y «Adelante» para el orden de superposición.

@@ -2,9 +2,20 @@
 
 ## Estado actual
 
+### Fase 10 — Gestión y automatización de correos
+
+El usuario confirmó las pruebas manuales de certificados. La Fase 9 queda completada funcionalmente y se conservan los pendientes detallados más abajo. Continúa abierta la subfase 3.7. No se repitió la auditoría de Prisma. Sin despliegue público ni inicio de la Fase 11.
+
+Antes de migrar se guardaron en storage los volcados SQL eventflow_qr_test-before-mail-1798076884486.sql y eventflow_qr-before-mail-1798076885603.sql. Se comprobaron 25 tablas y el marcador final en cada uno. No se ensayó su restauración. Prisma generó el cliente y se aplicó 20261224030000_communications primero en pruebas y después en desarrollo, con 14 migraciones al día en MariaDB 11.4.14 del puerto 3307.
+
+- Vitest aprobó 46 pruebas en 21 archivos sobre el entorno aislado. La integración de comunicaciones también pasó tras ampliar la cobertura de las nueve reglas y la baja. Se comprobó personalización separada para dos personas, PNG de acceso, PDF idéntico al original, validación de adjuntos, aislamiento por organización y rol, cifrado con contexto, reintento ante fallo temporal simulado, pausa y cancelación. La cola se leyó tras desconectar Prisma y se procesó en concurrencia. No se simuló un corte del servidor durante una transmisión real.
+- Playwright aprobó 19 pruebas en tres grupos de 2, 1 y 16. La prueba de comunicaciones guardó la plantilla y una regla, salió de la página, descargó el MIME personalizado y verificó la vista de 375 px tras la transición. El comprobador PDF avisó de fuentes Symbol y ArialUnicode sin impedir la prueba.
+- Formato, TypeScript, ESLint y build aprobados. Tras los ajustes finales se repitieron satisfactoriamente TypeScript, ESLint y build de la API y Playwright de comunicaciones. Vite avisa del paquete principal de 506,62 kB. Web y salud de API respondieron HTTP 200 y el endpoint privado de comunicaciones devolvió 401 sin sesión.
+- Los mensajes de eventos permanecen en el buzón local. Gmail y SMTP implementados sin comprobación contra cuentas externas. Pendientes consentimiento real de envío, pruebas de proveedor, cuotas, revocación y conciliación de resultados inciertos. No se enviaron mensajes reales. Ver README para configuración y ARCHITECTURE para límites.
+
 ### Fase 9 — Certificados personalizados en local
 
-La Fase 8 queda completada funcionalmente. El usuario verificó entradas, salidas y porcentaje. Se conservan debajo los hallazgos de rendimiento y la intermitencia de revocación de QR. La subfase 3.7 sigue abierta, sin repetir auditoría de Prisma. Fase 10 sin iniciar y sin despliegue público.
+La Fase 8 queda completada funcionalmente. El usuario verificó entradas, salidas y porcentaje. Se conservan debajo los hallazgos de rendimiento y la intermitencia de revocación de QR. La subfase 3.7 sigue abierta, sin repetir auditoría de Prisma. En ese momento la Fase 10 aún no se había iniciado.
 
 Se guardaron en storage los respaldos SQL de desarrollo y pruebas previos a certificados. Se verificaron las 22 tablas y el marcador final en cada volcado, sin ensayo de restauración en esta fase. Prisma generó el cliente y aplicó `20261224020000_certificates` con tres tablas nuevas primero en eventflow_qr_test y luego en eventflow_qr. Se confirmaron 13 migraciones al día en MariaDB 11.4 del puerto 3307.
 

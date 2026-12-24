@@ -1,6 +1,6 @@
 # Roadmap
 
-**Fase 9 en desarrollo local.** MariaDB 11.4 LTS independiente en 3307 es el motor oficial. La subfase 3.7 queda abierta como deuda técnica. Se suspenden las correcciones de dependencias de Prisma.
+**Fase 10 en desarrollo local.** MariaDB 11.4 LTS independiente en 3307 es el motor oficial. La subfase 3.7 queda abierta como deuda técnica. Se suspenden las correcciones de dependencias de Prisma.
 
 ## Fase 1 — Configuración y arquitectura inicial
 
@@ -68,14 +68,23 @@ Completada funcionalmente. El usuario confirmó entradas y salidas por QR y cál
 
 ## Fase 9 — Diseño y emisión de certificados personalizados
 
+Completada funcionalmente tras la confirmación manual del usuario. Pendientes conservados en PROGRESS.md.
+
 - Editor visual, imágenes, variables, capas, formatos de página y versiones reutilizables.
 - Criterios por evento y tipo, porcentaje calculado por el servidor y excepciones justificadas.
 - PDF individual, lotes, ZIP, historial, revocación, reexpedición y verificación local con QR independiente.
 - Pruebas, limitaciones y alcance en PROGRESS.md.
 
+## Fase 10 — Comunicaciones y automatización
+
+Implementación local con buzón privado. Pendientes de validación externa Gmail y SMTP.
+
+Correos personalizados por evento desde la cuenta autorizada del organizador de la misma organización. Envío automático del QR al confirmar cada inscripción, reenvío de QR, notificaciones de cancelación y modificación de eventos, envío automático de certificados, historial de envíos, errores y reintentos. Pausar la cola si se revoca la autorización.
+
+Plantillas reutilizables, programación individual y masiva, recepción, confirmación, rechazo, recordatorios, agradecimientos y baja promocional.
+
 ## Fases posteriores (requieren autorización antes de iniciar)
 
-10. Correos personalizados por evento desde la cuenta autorizada del organizador de la misma organización. Envío automático del QR al confirmar cada inscripción, reenvío de QR, notificaciones de cancelación y modificación de eventos, envío automático de certificados, historial de envíos, errores y reintentos. Pausar la cola si se revoca la autorización.
 11. Dashboard, reportes y exportaciones.
 12. Seguridad integral, rendimiento y pruebas finales.
 13. Preparación controlada para producción.

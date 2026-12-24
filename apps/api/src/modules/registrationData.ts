@@ -43,7 +43,11 @@ export const participant = z
   })
   .strict();
 export const submission = participant
-  .extend({ versionId: z.string().max(191), consent: z.literal(true) })
+  .extend({
+    versionId: z.string().max(191),
+    consent: z.literal(true),
+    promo: z.boolean().optional(),
+  })
   .strict();
 export type Person = z.infer<typeof participant>;
 export function validateAnswers(data: Definition, answers: Person["answers"]) {

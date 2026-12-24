@@ -1,5 +1,11 @@
 # Changelog
 
+## Fase 10 — Comunicaciones en local
+
+- Fase 9 completada funcionalmente tras las pruebas manuales del usuario. Se conservan los pendientes de impresión, fuentes y escala.
+- Cuentas por organización, bandeja local, conexión Gmail independiente y SMTP, plantillas, automatizaciones, programación, reenvíos y seguimiento de lotes.
+- Cola MariaDB, adjuntos QR y certificados, consentimiento promocional, baja, permisos y auditoría. Proveedores externos pendientes de verificación.
+
 ## Fase 9 — Certificados personalizados
 
 - Cierre funcional de asistencia tras confirmación manual de entrada, salida y porcentajes.

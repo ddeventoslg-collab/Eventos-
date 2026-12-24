@@ -1686,6 +1686,13 @@ p {
   }
   .breadcrumbs {
     font-size: 10px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .breadcrumbs span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .breadcrumbs a,
   .breadcrumbs svg {
@@ -1696,6 +1703,7 @@ p {
   }
   .search-wrap {
     width: 36px;
+    min-width: 0;
     padding: 0 9px;
     transition: width 0.2s;
   }

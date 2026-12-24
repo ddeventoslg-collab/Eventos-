@@ -1,4 +1,5 @@
 import { createApp } from "./app.js";
+import { startWorker } from "./services/mailWorker.js";
 import { env } from "./config/env.js";
 import { prisma } from "./lib/prisma.js";
 
@@ -15,7 +16,9 @@ const server = app.listen(env.PORT, () => {
   );
 });
 
+const stopMail = startWorker(prisma);
 const shutdown = async () => {
+  stopMail();
   server.close();
   await prisma.$disconnect();
 };

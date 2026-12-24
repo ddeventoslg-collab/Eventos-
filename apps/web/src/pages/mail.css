@@ -1,0 +1,45 @@
+.mail-panel {
+  padding: 0;
+  margin: 0;
+  border: none;
+  min-inline-size: 0;
+}
+.mail-panel :is(input, select, textarea) {
+  max-width: 100%;
+  min-width: 0;
+}
+.mail-preview {
+  padding: 24px;
+  border-radius: 14px;
+  color: #172542;
+}
+.mail-preview img {
+  max-width: 100%;
+}
+.mail-preview p {
+  white-space: pre-wrap;
+  color: inherit;
+  margin: 14px 0;
+}
+.mail-note {
+  position: sticky;
+  top: 80px;
+  background: var(--primary);
+  color: white;
+  border-radius: 12px;
+  padding: 12px;
+  z-index: 3;
+}
+.mail-row {
+  border-top: 1px solid var(--border);
+  padding: 14px 0;
+}
+.mail-list {
+  overflow: auto;
+  max-height: 395px;
+}
+.mail-panel summary {
+  cursor: pointer;
+  color: var(--primary);
+  font-weight: 600;
+}
