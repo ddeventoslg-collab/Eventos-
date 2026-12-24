@@ -10,6 +10,7 @@ import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 
 import { allowedOrigins } from "./config/env.js";
+import { verification } from "./modules/certificates.js";
 import type { PrismaClient } from "@prisma/client";
 import { authRouter } from "./modules/auth.js";
 import { organizationRouter } from "./modules/organizations.js";
@@ -53,6 +54,10 @@ export const createApp = ({
       },
     }),
   );
+  app.use(
+    "/api/organizations/:organizationId/certificates/template",
+    express.json({ limit: "4mb" }),
+  );
   app.use("/api/organizations", express.json({ limit: "420kb" }));
   app.use("/api/portal", express.json({ limit: "420kb" }));
   app.use(express.json({ limit: "10kb" }));
@@ -88,6 +93,7 @@ export const createApp = ({
   });
 
   if (prisma) {
+    app.use("/api/verify", verification(prisma));
     app.use("/api/portal", portalRouter(prisma));
     const mail = mailer ?? createTransactionalMail(prisma);
     app.use("/api/auth", authRouter(prisma, mail));

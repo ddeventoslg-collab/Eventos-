@@ -27,6 +27,8 @@
     "jsonwebtoken": "^9.0.3",
     "nodemailer": "^10.6.10",
     "openid-client": "^6.9.1",
+    "pdf-lib": "^1.17.1",
+    "qrcode": "^1.5.4",
     "sharp": "^0.35.6",
     "zod": "^4.1.12"
   },

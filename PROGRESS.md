@@ -2,6 +2,20 @@
 
 ## Estado actual
 
+### Fase 9 — Certificados personalizados en local
+
+La Fase 8 queda completada funcionalmente. El usuario verificó entradas, salidas y porcentaje. Se conservan debajo los hallazgos de rendimiento y la intermitencia de revocación de QR. La subfase 3.7 sigue abierta, sin repetir auditoría de Prisma. Fase 10 sin iniciar y sin despliegue público.
+
+Se guardaron en storage los respaldos SQL de desarrollo y pruebas previos a certificados. Se verificaron las 22 tablas y el marcador final en cada volcado, sin ensayo de restauración en esta fase. Prisma generó el cliente y aplicó `20261224020000_certificates` con tres tablas nuevas primero en eventflow_qr_test y luego en eventflow_qr. Se confirmaron 13 migraciones al día en MariaDB 11.4 del puerto 3307.
+
+Vitest pasó 45/45 en 20 archivos. Se validaron origen, sesión, aislamiento entre organizaciones, denegación al operador de acreditación, rechazo de imágenes inválidas, umbral, excepciones y auditoría. Dos emisiones simultáneas devolvieron 200 y 409. La descarga permaneció idéntica tras editar la plantilla. Se comprobó la revocación, el bloqueo de reintentos sin referencia y la reexpedición con otro código.
+
+Playwright pasó 18/18 en tres grupos (16 generales, inscripciones y certificados). En Chrome se probaron Carta vertical, A4 horizontal, movimiento y tamaño con ratón, deshacer, rehacer, logotipo, variable de formulario, asistencia real, vista previa y emisión de dos PDF en ZIP. La prueba de puntero se ajustó para desplazar la capa hasta hacerla visible. Se verificaron página única, dimensiones A4 y texto extraído del contenido PDF con nombre, ciudad, evento, intensidad y 100% de asistencia. Poppler renderizó el documento y jsQR leyó el enlace. Una sesión sin autenticar consultó la vigencia, comparó localmente el archivo original y otro diferente y confirmó la revocación. Se probó reexpedición desde el panel. La prueba usa pdftoppm en PATH. No depende de pdftotext.
+
+Pasaron formato, ESLint, TypeScript y build. El paquete principal de Vite alcanzó 505,89 kB. Poppler avisó sobre fuentes de sistema Symbol y ArialUnicode, sin impedir la lectura de la muestra con las fuentes estándar. La API de salud, el editor, el panel y la consulta pública respondieron 200. La ruta privada sin sesión respondió 401.
+
+Pendientes de validación manual y de escala. Probar fondos y firmas reales, impresión, lectores físicos y nombres fuera de la codificación de las fuentes estándar. Medir carga, duración del bloqueo por organización, consumo de memoria y crecimiento de los respaldos por PDF almacenados. Los lotes son secuenciales en la pestaña, sin cola persistente. Los enlaces locales solo funcionan donde se alcance el origen configurado. Los certificados ya emitidos requieren revocación explícita si después cambia la elegibilidad.
+
 ### Fase 8 — Control de asistencia local
 
 El usuario confirmó manualmente generación y escaneo de QR. La Fase 7 queda completada funcionalmente. Se conserva pendiente documentar pruebas de cámaras físicas, dispositivos móviles y altavoces.

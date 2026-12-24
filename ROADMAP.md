@@ -1,6 +1,6 @@
 # Roadmap
 
-**Fase 8 en desarrollo local.** MariaDB 11.4 LTS independiente en 3307 es el motor oficial. La subfase 3.7 queda abierta como deuda técnica. Se suspenden las correcciones de dependencias de Prisma.
+**Fase 9 en desarrollo local.** MariaDB 11.4 LTS independiente en 3307 es el motor oficial. La subfase 3.7 queda abierta como deuda técnica. Se suspenden las correcciones de dependencias de Prisma.
 
 ## Fase 1 — Configuración y arquitectura inicial
 
@@ -60,13 +60,21 @@ Completada funcionalmente. El usuario confirmó la generación y el escaneo. Que
 
 ## Fase 8 — Control y gestión de asistencia
 
+Completada funcionalmente. El usuario confirmó entradas y salidas por QR y cálculo correcto del porcentaje. Se conservan los hallazgos de rendimiento y la intermitencia previa de la prueba de revocación en PROGRESS.md.
+
 - Configuración por evento, registro único, entrada y salida, días y sesiones, horarios y mínimo para certificación.
 - Registro por QR o manual, exclusión de duplicados, correcciones justificadas, historial, panel automático, indicadores y CSV.
 - Verificaciones y límites en PROGRESS.md.
 
+## Fase 9 — Diseño y emisión de certificados personalizados
+
+- Editor visual, imágenes, variables, capas, formatos de página y versiones reutilizables.
+- Criterios por evento y tipo, porcentaje calculado por el servidor y excepciones justificadas.
+- PDF individual, lotes, ZIP, historial, revocación, reexpedición y verificación local con QR independiente.
+- Pruebas, limitaciones y alcance en PROGRESS.md.
+
 ## Fases posteriores (requieren autorización antes de iniciar)
 
-9. Editor y emisión de certificados.
 10. Correos personalizados por evento desde la cuenta autorizada del organizador de la misma organización. Envío automático del QR al confirmar cada inscripción, reenvío de QR, notificaciones de cancelación y modificación de eventos, envío automático de certificados, historial de envíos, errores y reintentos. Pausar la cola si se revoca la autorización.
 11. Dashboard, reportes y exportaciones.
 12. Seguridad integral, rendimiento y pruebas finales.

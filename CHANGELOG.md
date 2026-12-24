@@ -1,5 +1,12 @@
 # Changelog
 
+## Fase 9 — Certificados personalizados
+
+- Cierre funcional de asistencia tras confirmación manual de entrada, salida y porcentajes.
+- Editor con capas, diseños versionados e imágenes procesadas en servidor.
+- Emisión individual y por lote, descarga PDF y ZIP, criterios configurables, excepciones auditadas e historial.
+- Verificación local mediante código independiente, comparación del documento, revocación y reexpedición.
+
 ## Fase 8 — Asistencia local
 
 - Fase 7 completada funcionalmente tras la confirmación manual de generación y escaneo. Quedan verificaciones físicas.

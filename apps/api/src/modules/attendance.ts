@@ -197,7 +197,7 @@ export async function record(
   await audit(tx, c, source + "." + result, entry.id);
   return result;
 }
-function summary(
+export function summary(
   plan: AttendancePlan | null,
   history: {
     slot: number;

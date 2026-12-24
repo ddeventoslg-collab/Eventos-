@@ -1,5 +1,18 @@
 # EventFlow QR
 
+## Certificados en local
+
+1. En [Plantillas](http://localhost:5173/app/certificados/plantillas) elige el formato y la orientación o escribe las dimensiones en milímetros. Elige un evento para disponer de sus preguntas publicadas. Mueve las capas arrastrándolas, redimensiónalas con la esquina o ajusta sus porcentajes. Usa «Atrás» y «Adelante» para el orden de superposición.
+2. Inserta texto, fondo, logotipo, firma o imagen. Se admiten PNG, JPEG y WebP estáticos. Cada archivo debe ocupar hasta 2,2 MB y la plantilla codificada debe caber en 3,9 MB. El fondo cubre el área de diseño. Reserva 24 mm inferiores para la identificación y el QR automático.
+3. Mantén `{{nombre}}` en una capa de texto. Combina texto fijo y variables como `{{evento}}`, `{{identificacion}}`, `{{organizacion}}`, `{{tipo}}`, `{{fecha}}`, `{{expedicion}}`, `{{horas}}`, `{{asistencia}}` y `{{codigo}}`. Las respuestas personalizadas se insertan desde el selector. Los campos ausentes en la versión de inscripción quedan vacíos. Revisa las muestras antes de emitir. Guarda para crear una versión o duplica para abrir una serie independiente.
+4. En [Certificados emitidos](http://localhost:5173/app/certificados/emitidos) selecciona evento, tipo, versión de plantilla, mínimo y horas. Guarda los criterios para ver los participantes. El porcentaje inicial se toma del plan de asistencia o se propone 80% si falta. Cada tipo guarda su propio umbral. Para asistencia el mínimo es 1%. Los demás tipos permiten 0%. Ponentes y organizadores necesitan inscripción confirmada y selección del destinatario.
+5. Usa **Vista previa** para revisar el PDF personalizado sin emitir. Elige **Emitir** o selecciona varias personas y pulsa **Emitir elegibles**. El lote omite no elegibles y registros con historial, incluidos revocados. Las excepciones se tramitan una a una y exigen justificación. Conserva la pestaña abierta mientras se procesa el lote.
+6. Descarga el PDF desde el historial o selecciona vigentes para el ZIP. Revocar requiere un motivo. Reexpedir genera otro código. Para consultar el estado, abre el enlace del PDF o usa [Verificación](http://localhost:5173/verificar). Compara el archivo original en el navegador para detectar cambios. El enlace local requiere acceso al mismo servidor, y localhost solo funciona desde el equipo que ejecuta la aplicación.
+
+Los PDF y las imágenes de firma son privados. Protege también las descargas y los volcados de MariaDB. Las firmas son imágenes. El sistema comprueba la emisión y la integridad del archivo mediante su huella SHA-256. No aplica firma digital con certificado criptográfico.
+
+La prueba de Chrome de certificados requiere `pdftoppm` (Poppler) en PATH para renderizar y leer el QR del documento generado. La aplicación funciona sin Poppler.
+
 ## Asistencia en local
 
 1. Abre [Asistencias](http://localhost:5173/app/asistencias) con una cuenta organizadora. Selecciona un evento con inscripciones confirmadas y fechas que incluyan la hora actual para probar marcas en vivo.

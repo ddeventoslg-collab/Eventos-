@@ -18,6 +18,8 @@ import { PlatformPage } from "./pages/PlatformPage";
 import { AccountFlows, LocalMailbox } from "./auth/AccountFlows";
 import { OAuthCompletion, OAuthWaiting } from "./auth/OAuthCompletion";
 
+const Certificates = lazy(() => import("./pages/Certificates"));
+const CertificateCheck = lazy(() => import("./pages/CertificateCheck"));
 const Attendance = lazy(() => import("./pages/Attendance"));
 const Scanner = lazy(async () => ({
   default: (await import("./pages/Scanner")).Scanner,
@@ -28,6 +30,14 @@ export function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/inscripcion/:slug" element={<RegistrationPortal />} />
+          <Route
+            path="/verificar"
+            element={
+              <Suspense>
+                <CertificateCheck />
+              </Suspense>
+            }
+          />
           <Route path="/" element={<LandingPage />} />
           <Route
             path="/iniciar-sesion"
@@ -80,6 +90,9 @@ export function App() {
                         "/app/participantes",
                         "/app/escaner",
                         "/app/asistencias",
+                        "/app/certificados/plantillas",
+                        "/app/certificados/emitidos",
+                        "/app/certificados/verificacion",
                         "/app/perfil",
                         "/app/organizaciones",
                         "/app/usuarios",
@@ -137,14 +150,33 @@ export function App() {
                 <Route
                   path="/app/certificados/editor"
                   element={
-                    <WorkspacePage
-                      item={{
-                        label: "Editor de certificados",
-                        path: "/app/certificados/editor",
-                        description:
-                          "Diseña certificados personalizados para cada ocasión.",
-                      }}
-                    />
+                    <Suspense>
+                      <Certificates studio />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/app/certificados/plantillas"
+                  element={
+                    <Suspense>
+                      <Certificates studio />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/app/certificados/emitidos"
+                  element={
+                    <Suspense>
+                      <Certificates />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/app/certificados/verificacion"
+                  element={
+                    <Suspense>
+                      <CertificateCheck />
+                    </Suspense>
                   }
                 />
               </Route>

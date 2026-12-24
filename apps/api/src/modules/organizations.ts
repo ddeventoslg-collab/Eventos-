@@ -3,6 +3,7 @@ import { Router, type RequestHandler } from "express";
 import sharp from "sharp";
 import { eventRouter } from "./events.js";
 import { qrRouter } from "./qr.js";
+import { certificateRouter } from "./certificates.js";
 import { attendanceRouter } from "./attendance.js";
 import { registrationRouter } from "./registrations.js";
 import { formRouter } from "./forms.js";
@@ -175,6 +176,11 @@ export function organizationRouter(prisma: PrismaClient) {
     next();
   });
   router.use(requireSession(prisma));
+  router.use(
+    "/:organizationId/certificates",
+    organizationScope(prisma, "certificates:manage"),
+    certificateRouter(prisma),
+  );
   router.use(
     "/:organizationId/attendance",
     organizationScope(prisma, "attendance:manage"),

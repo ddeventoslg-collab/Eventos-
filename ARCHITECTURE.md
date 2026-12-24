@@ -1,5 +1,17 @@
 # Arquitectura
 
+## Certificados
+
+`20261224020000_certificates` añade tres tablas en MariaDB. CertificateTemplate conserva versiones inmutables agrupadas por organización y serie. Certification fija la plantilla, intensidad, umbral y revisión por organización, evento y tipo. Certificate conserva el PDF original, su huella, los datos públicos mínimos, el criterio aplicado, porcentaje, referencia a la inscripción y plantilla, estado y justificaciones. Las claves compuestas limitan los vínculos a la organización. El índice único por organización, inscripción, tipo y active admite un vigente y múltiples históricos con NULL.
+
+Las rutas bajo `/api/organizations/:organizationId/certificates` exigen sesión, organización activa, certificates:manage, participants:read y events:read. Revocar exige además certificates:revoke. Las escrituras vuelven a validar permisos bajo bloqueo de organización. La emisión comprueba el estado del evento y la inscripción, la versión de criterios, el historial anterior y el cálculo de asistencia reutilizado de la Fase 8. La reexpedición requiere el identificador de la última emisión revocada. AuditLog conserva actor, acción, hora y referencia. Los cambios posteriores de asistencia o plantilla no reescriben el documento emitido.
+
+El diseño usa milímetros y coordenadas relativas. Zod valida límites, hasta 40 capas y dimensiones de 100 a 600 mm por lado. Sharp comprueba tipo, decodifica y vuelve a codificar sin metadatos, con límites de 12 megapíxeles por imagen y 24 en total. pdf-lib genera texto vectorial en fuentes PDF estándar y ajusta el texto por línea. Los caracteres fuera de WinAnsi o textos que no caben requieren revisión. qrcode genera el QR de verificación. El navegador solicita una emisión por transacción con pausa entre documentos, admite detener el lote y prepara archivos ZIP por partes al superar 24 MB acumulados. Tres fallos detienen el proceso. El lote depende de la pestaña y de los límites por IP.
+
+El enlace usa un código aleatorio de 192 bits en el fragmento de /verificar. Se consulta mediante POST /api/verify, con límite de solicitudes y sin sesión. Solo se devuelven iniciales, evento, organización, tipo, fecha, estado y huella. La comparación local usa Web Crypto y no transmite el archivo. El código es independiente del pase de asistencia y no permite descargar el PDF.
+
+La Fase 10 podrá recuperar el PDF original mediante organización e identificador de emisión. Antes de encolar o reintentar deberá comprobar vigencia, inscripción, destinatario y cuenta de envío autorizada del organizador en esa organización. No hay envíos de certificados en la Fase 9.
+
 ## Asistencia
 
 La migración aditiva `20261224010000_attendance` vincula AttendancePlan con el evento y AttendanceRevision con la inscripción mediante claves compuestas por organización. Los intervalos se almacenan en UTC y se presentan en la zona del evento. Cada plan admite hasta 100 bloques sin solapamiento. Los días se validan en la zona local. El plan tiene versión para rechazar solicitudes desactualizadas. La edición del evento no puede dejar sus bloques fuera del calendario.

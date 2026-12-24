@@ -95,30 +95,31 @@ model AuthIdentity {
 }
 
 model Organization {
-  id            String               @id @default(cuid())
-  name          String               @db.VarChar(191)
-  shortName     String?              @db.VarChar(100)
-  type          String               @default("OTHER") @db.VarChar(50)
-  description   String?              @db.Text
-  logo          String?              @db.LongText
-  country       String               @default("Colombia") @db.VarChar(100)
-  region        String?              @db.VarChar(100)
-  city          String?              @db.VarChar(100)
-  contactEmail  String?              @db.VarChar(191)
-  phone         String?              @db.VarChar(40)
-  website       String?              @db.VarChar(500)
-  language      String               @default("es") @db.VarChar(20)
-  primaryColor  String               @default("#385de4") @db.VarChar(7)
-  slug          String               @unique @db.VarChar(191)
-  status        OrganizationStatus   @default(ACTIVE)
-  timezone      String               @default("America/Bogota") @db.VarChar(64)
-  members       OrganizationMember[]
-  events        Event[]
-  emailAccounts EmailAccount[]
-  invitations   Invitation[]
-  auditLogs     AuditLog[]
-  createdAt     DateTime             @default(now())
-  updatedAt     DateTime             @updatedAt
+  certificateTemplates CertificateTemplate[]
+  id                   String                @id @default(cuid())
+  name                 String                @db.VarChar(191)
+  shortName            String?               @db.VarChar(100)
+  type                 String                @default("OTHER") @db.VarChar(50)
+  description          String?               @db.Text
+  logo                 String?               @db.LongText
+  country              String                @default("Colombia") @db.VarChar(100)
+  region               String?               @db.VarChar(100)
+  city                 String?               @db.VarChar(100)
+  contactEmail         String?               @db.VarChar(191)
+  phone                String?               @db.VarChar(40)
+  website              String?               @db.VarChar(500)
+  language             String                @default("es") @db.VarChar(20)
+  primaryColor         String                @default("#385de4") @db.VarChar(7)
+  slug                 String                @unique @db.VarChar(191)
+  status               OrganizationStatus    @default(ACTIVE)
+  timezone             String                @default("America/Bogota") @db.VarChar(64)
+  members              OrganizationMember[]
+  events               Event[]
+  emailAccounts        EmailAccount[]
+  invitations          Invitation[]
+  auditLogs            AuditLog[]
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
 }
 
 model OrganizationMember {
@@ -279,6 +280,7 @@ enum EventMode {
 }
 
 model Event {
+  certification      Certification[]
   attendancePlan     AttendancePlan?
   id                 String          @id @default(cuid())
   organizationId     String
@@ -354,6 +356,7 @@ enum RegistrationStatus {
 }
 
 model Registration {
+  certificates   Certificate[]
   attendance     AttendanceRevision[]
   passes         QrPass[]
   id             String               @id @default(uuid())
@@ -418,4 +421,60 @@ model AttendanceRevision {
   createdAt      DateTime     @default(now())
 
   @@unique([organizationId, registrationId, slot, revision])
+}
+
+model CertificateTemplate {
+  id             String          @id @default(uuid())
+  organizationId String
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  series         String
+  revision       Int
+  title          String          @db.VarChar(120)
+  design         Json
+  createdAt      DateTime        @default(now())
+  policies       Certification[]
+  certificates   Certificate[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, series, revision])
+}
+
+model Certification {
+  organizationId String
+  eventId        String
+  event          Event               @relation(fields: [organizationId, eventId], references: [organizationId, id], onDelete: Restrict)
+  kind           String              @db.VarChar(30)
+  templateId     String
+  template       CertificateTemplate @relation(fields: [organizationId, templateId], references: [organizationId, id], onDelete: Restrict)
+  threshold      Int
+  hours          Float
+  revision       Int
+
+  @@id([organizationId, eventId, kind])
+}
+
+model Certificate {
+  id             String              @id @default(uuid())
+  organizationId String
+  registrationId String
+  registration   Registration        @relation(fields: [organizationId, registrationId], references: [organizationId, id], onDelete: Restrict)
+  templateId     String
+  template       CertificateTemplate @relation(fields: [organizationId, templateId], references: [organizationId, id], onDelete: Restrict)
+  kind           String              @db.VarChar(30)
+  code           String              @unique @db.Char(48)
+  digest         String              @db.Char(64)
+  pdf            Bytes               @db.MediumBlob
+  publicInfo     Json
+  policyRevision Int
+  threshold      Int
+  hours          Float
+  percent        Float
+  exception      String?             @db.VarChar(500)
+  active         Boolean?            @default(true)
+  issuedAt       DateTime
+  revokedAt      DateTime?
+  reason         String?             @db.VarChar(500)
+
+  @@unique([organizationId, registrationId, kind, active])
+  @@index([organizationId, templateId])
 }
