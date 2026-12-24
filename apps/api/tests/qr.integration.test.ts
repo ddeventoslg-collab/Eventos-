@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, Prisma } from "@prisma/client";
 import { expect, test } from "vitest";
 import request from "supertest";
 import { createApp } from "../src/app.js";
@@ -166,6 +166,174 @@ test("QR: aislamiento, permisos explícitos, validación, estados y auditoría",
         .sort(),
     ).toEqual([200, 409]);
     const first = await view();
+    const panel = root.replace("/events", "/attendance/") + eventId;
+    const report = async () =>
+      (await client.get(panel).set(headers).expect(200)).body;
+    const write = (path: string, params: object) =>
+      client
+        .post(panel + "/" + path)
+        .set(headers)
+        .send(params);
+    await client.get(panel).expect(401);
+    await client.get(panel.replace(a.id, b.id)).set(headers).expect(404);
+    const block = { label: "A", start: data.startsAt, end: data.endsAt };
+    const plan = { mode: "PAIR", slots: [block], threshold: 80, version: 0 };
+    await write("plan", { ...plan, mode: "DAY" }).expect(400);
+    await write("plan", {
+      ...plan,
+      mode: "SESSION",
+      slots: [block, block],
+    }).expect(400);
+    await write("plan", {
+      ...plan,
+      mode: "SINGLE",
+      slots: [{ ...block, start: "2098-01-01T01:00:00Z" }],
+    }).expect(200);
+    const mark = { direction: "IN", version: 2, slot: 0 };
+    await write("manual", {
+      ...mark,
+      version: 1,
+      registrationId: row.id,
+    }).expect(409);
+    await write("plan", { ...plan, version: 1 }).expect(200);
+    const check = (direction: string, code = first.code) =>
+      client
+        .post(url + "/verify")
+        .set(headers)
+        .send({ code, mark: { ...mark, direction } })
+        .expect(200);
+    expect((await check("OUT")).body.status).toBe("NO_ENTRY");
+    expect(
+      (await Promise.all([check("IN"), check("IN")]))
+        .map((r) => r.body.status)
+        .sort(),
+    ).toEqual(["DUPLICATE", "ENTERED"]);
+    expect((await report()).rows[0]).toMatchObject({
+      present: true,
+      eligible: false,
+      percent: 0,
+    });
+    await write("plan", { ...plan, mode: "SINGLE", version: 2 }).expect(409);
+    const leave = () =>
+      write("manual", { ...mark, direction: "OUT", registrationId: row.id });
+    expect(
+      (await Promise.all([leave(), leave()])).map((r) => r.status).sort(),
+    ).toEqual([200, 409]);
+    expect((await report()).rows[0]).toMatchObject({
+      present: false,
+      eligible: true,
+      percent: 100,
+    });
+    const fix = {
+      slot: 0,
+      registrationId: row.id,
+      version: 2,
+      revision: 2,
+      reason: "Lectura de prueba",
+      entered: null,
+      exited: null,
+    };
+    await write("correct", { ...fix, reason: "" }).expect(400);
+    await write("correct", { ...fix, entered: data.endsAt }).expect(409);
+    await write("correct", fix).expect(200);
+    await write("correct", fix).expect(409);
+    const corrected = (await report()).rows[0];
+    expect(corrected.history).toHaveLength(3);
+    expect(corrected.attended).toBe(false);
+    expect(corrected.history[0]).toMatchObject({
+      reason: fix.reason,
+      actorId: user.id,
+    });
+    expect(
+      await db.auditLog.count({
+        where: {
+          organizationId: a.id,
+          action: "attendance.CORRECTION.CORRECTED",
+          actorId: user.id,
+        },
+      }),
+    ).toBe(1);
+    for (const mode of ["SESSION", "DAY", "SINGLE"]) {
+      const other = await db.event.create({
+        data: {
+          organizationId: a.id,
+          organizerId: user.id,
+          publicSlug: randomUUID(),
+          name: mode,
+          status: "PUBLISHED",
+          startsAt: new Date(data.startsAt),
+          endsAt: new Date(data.endsAt),
+        },
+      });
+      const vf = await db.eventForm.create({
+        data: {
+          organizationId: a.id,
+          eventId: other.id,
+          title: draft.title,
+          draft,
+          published: 1,
+          versions: {
+            create: {
+              number: 1,
+              revision: 1,
+              definition: draft,
+            },
+          },
+        },
+        include: { versions: true },
+      });
+      const registration = await db.registration.create({
+        data: {
+          organizationId: a.id,
+          eventId: other.id,
+          versionId: vf.versions[0]!.id,
+          name: "Asistente",
+          email: "attendance@example.test",
+          answers: {},
+          consentAt: new Date(),
+          consentText: "Prueba",
+          status: "CONFIRMED",
+        },
+      });
+      const path = panel.replace(eventId, other.id);
+      const slots = ["02", "03"]
+        .slice(0, mode === "SINGLE" ? 1 : 2)
+        .map((day) => ({
+          label: day,
+          start: "2022-02-" + day + "T15:00:00Z",
+          end: "2022-02-" + day + "T16:00:00Z",
+        }));
+      await client
+        .post(path + "/plan")
+        .set(headers)
+        .send({ version: 0, mode, threshold: 50, slots })
+        .expect(200);
+      await client
+        .post(path + "/correct")
+        .set(headers)
+        .send({
+          registrationId: registration.id,
+          version: 1,
+          slot: 0,
+          revision: 0,
+          entered: slots[0]!.start,
+          exited: null,
+          reason: "Ingreso verificado",
+        })
+        .expect(200);
+      expect((await client.get(path).set(headers)).body.rows[0]).toMatchObject({
+        eligible: true,
+        percent: mode === "SINGLE" ? 100 : 50,
+      });
+      await client
+        .post(path + "/plan")
+        .set(headers)
+        .send({ version: 1, mode, threshold: 80, slots })
+        .expect(200);
+      expect((await client.get(path).set(headers)).body.rows[0].eligible).toBe(
+        mode === "SINGLE",
+      );
+    }
     expect(typeof first?.code).toBe("string");
     expect(await scan(first.code)).toEqual({
       status: "VALID",
@@ -205,6 +373,7 @@ test("QR: aislamiento, permisos explícitos, validación, estados y auditoría",
         .sort(),
     ).toEqual([200, 409]);
     expect(await scan(first.code)).toEqual({ status: "REVOKED" });
+    expect((await check("IN")).body.status).toBe("REVOKED");
     const renewed = await view();
     await manage("revoke", renewed.id).expect(200);
     expect(await scan(renewed.code)).toEqual({ status: "REVOKED" });
@@ -254,6 +423,23 @@ test("QR: aislamiento, permisos explícitos, validación, estados y auditoría",
       status: "VALID",
       name: body.name,
     });
+    await write("correct", fix).expect(403);
+    await write("plan", plan).expect(403);
+    expect((await report()).rows[0].history).toBeUndefined();
+    await db.organizationMember.update({
+      where,
+      data: { permissions: ["organization:read", "qr:scan"] },
+    });
+    await client
+      .post(url + "/verify")
+      .set(headers)
+      .send({ code: current.code, mark })
+      .expect(403);
+    await client.get(panel).set(headers).expect(404);
+    await db.organizationMember.update({
+      where,
+      data: { permissions: Prisma.DbNull },
+    });
     await manage("view").expect(403);
     await batch("download").expect(403);
     await db.organizationMember.update({ where, data: { role: "ORGANIZER" } });
@@ -284,7 +470,7 @@ test("QR: aislamiento, permisos explícitos, validación, estados y auditoría",
       await db.auditLog.count({
         where: { organizationId: a.id, action: "qr.verify.VALID" },
       }),
-    ).toBe(2);
+    ).toBe(5);
     // El límite es compartido por las rutas QR de la misma IP.
     let limited = false;
     for (let i = 0; i < 151 && !limited; i++) {

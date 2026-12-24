@@ -2,6 +2,20 @@
 
 ## Estado actual
 
+### Fase 8 — Control de asistencia local
+
+El usuario confirmó manualmente generación y escaneo de QR. La Fase 7 queda completada funcionalmente. Se conserva pendiente documentar pruebas de cámaras físicas, dispositivos móviles y altavoces.
+
+Se respaldaron eventflow_qr_test y eventflow_qr en storage antes de aplicar `20261224010000_attendance`. Se comprobaron las 20 tablas de cada volcado y su marcador de finalización. Estos respaldos no se restauraron en este ejercicio. Prisma generó el cliente y desplegó la migración de dos tablas con eventflow_migrate primero en pruebas y después en desarrollo. El estado de desarrollo confirmó 12 migraciones al día en 3307.
+
+Vitest pasó 44/44 en 19 archivos tras corregir la creación anidada de una versión de formulario en la prueba ampliada. Se probaron las cuatro modalidades, cambios de umbral, fuera de horario, ausencia de sesión, aislamiento, denegación de correcciones al operador y de marcas con permisos de solo lectura QR, revocación, vigencia de la revisión y auditoría. Dos entradas QR simultáneas dieron ENTERED y DUPLICATE. Dos salidas manuales simultáneas dieron 200 y 409. Se verificó la conservación de tres revisiones tras una anulación.
+
+Formato, ESLint, TypeScript y build pasaron. Vite avisó del tamaño del paquete principal de 500,09 kB. Salud de la API, panel de asistencias y escáner devolvieron 200 en desarrollo. La API privada de asistencia devolvió 401 sin sesión. Falta medir el rendimiento con grandes volúmenes de historial y múltiples puntos de acceso. El panel carga la lista completa de confirmados. El bloqueo serializa escrituras por organización.
+
+La subfase 3.7 sigue abierta. Sin despliegue público. Fase 9 sin iniciar. Los requisitos de correo de la Fase 10 están en ROADMAP.md.
+
+Playwright pasó los 17 casos en dos grupos (1 y 16). El flujo de 375 px probó plan de entrada/salida, registro con identificador QR, recarga, salida manual, 100%, corrección, historial y descarga CSV. En ejecuciones previas se corrigió la preparación de la navegación aislada y se repitieron casos interrumpidos por la recarga del servidor. En una ejecución conjunta falló la revocación de un QR tras completar el flujo de asistencia. El recorrido completo pasó con su propia API de pruebas. La causa de esa intermitencia queda sin confirmar. No se modificaron los límites de solicitudes.
+
 ### Fase 7 — Emisión y verificación QR
 
 Antes de la migración se comprobaron dos respaldos SQL en storage con las 19 tablas originales y el marcador de finalización. La migración aditiva `20261223220000_qr_passes` se aplicó con eventflow_migrate primero en eventflow_qr_test y luego en eventflow_qr. Prisma confirmó 11 migraciones al día en MariaDB 11.4. La clave QR local está en el archivo ignorado de la API. Debe conservarse por separado de los volcados SQL.
@@ -12,7 +26,7 @@ En Chrome a 375 px se descargó el PNG y se comprobó su igualdad con el PNG inc
 
 Playwright terminó con 17/17 en Chrome. En la primera ejecución completa falló la aceptación de una invitación. Se redujo la preparación duplicada de eventos y formularios con altas por la API real de pruebas, manteniendo las comprobaciones de autenticación y los límites del servidor. Pasaron ESLint, TypeScript, formato y build. Se separó la carga del escáner del paquete inicial. Rollup descartó dos anotaciones en comentarios de Zod. El servidor devolvió 200 para salud, participantes, escáner y avisos WAV, y 401 para el listado de eventos del escáner sin sesión.
 
-La subfase 3.7 sigue abierta. El escaneo no crea registros de asistencia ni activa envíos de correo. La Fase 8 no se ha iniciado.
+En la Fase 7 el escaneo solo verificaba validez. La Fase 8 conserva ese modo como opción predeterminada.
 
 ### Fase 6 — Inscripciones y gestión de participantes
 

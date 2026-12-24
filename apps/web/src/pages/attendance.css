@@ -1,0 +1,43 @@
+.attendance-metrics {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+}
+.attendance-metrics strong {
+  font-size: 1.65rem;
+  color: var(--primary);
+}
+.attendance-body {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+.attendance-body summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--primary);
+  padding-block: 8px;
+}
+.attendance-row {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  gap: 8px;
+}
+.attendance-body input,
+.attendance-body select {
+  max-width: 100%;
+  min-width: 0;
+}
+.attendance-notice {
+  position: sticky;
+  top: 80px;
+  background: var(--primary);
+  color: white;
+  border-radius: 12px;
+  padding: 14px;
+  z-index: 2;
+}
+.attendance-body details {
+  min-width: 0;
+}

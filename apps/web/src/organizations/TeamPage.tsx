@@ -56,6 +56,7 @@ const available: Record<string, string[]> = {
     "participants:read",
     "participants:manage",
     "qr:generate",
+    "attendance:manage",
     "certificates:manage",
     "certificates:revoke",
     "communications:manage",

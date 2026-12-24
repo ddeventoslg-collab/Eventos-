@@ -1,6 +1,6 @@
 # Roadmap
 
-**Fase 7 autorizada para desarrollo local.** MariaDB 11.4 LTS independiente en 3307 es el motor oficial. La subfase 3.7 queda abierta como deuda técnica. Se suspenden las correcciones de dependencias de Prisma.
+**Fase 8 en desarrollo local.** MariaDB 11.4 LTS independiente en 3307 es el motor oficial. La subfase 3.7 queda abierta como deuda técnica. Se suspenden las correcciones de dependencias de Prisma.
 
 ## Fase 1 — Configuración y arquitectura inicial
 
@@ -52,15 +52,22 @@ Completada. El usuario confirmó el funcionamiento de formularios e inscripcione
 
 ## Fase 7 — Generación y verificación de códigos QR
 
+Completada funcionalmente. El usuario confirmó la generación y el escaneo. Queda por documentar la matriz de cámaras, dispositivos móviles físicos y salida por altavoces.
+
 - Emisión al confirmar, recuperación de inscripciones anteriores, PNG individual y ZIP por evento.
 - Revocación y regeneración, lectura por cámara, imagen o identificador, avisos visuales y sonoros opcionales.
 - Verificación en servidor con permisos, aislamiento, auditoría y límites de solicitudes. Ver resultados y límites en PROGRESS.md.
 
+## Fase 8 — Control y gestión de asistencia
+
+- Configuración por evento, registro único, entrada y salida, días y sesiones, horarios y mínimo para certificación.
+- Registro por QR o manual, exclusión de duplicados, correcciones justificadas, historial, panel automático, indicadores y CSV.
+- Verificaciones y límites en PROGRESS.md.
+
 ## Fases posteriores (requieren autorización antes de iniciar)
 
-8. Acreditaciones y asistencias.
 9. Editor y emisión de certificados.
-10. Correos y cuentas conectadas de organizadores, SMTP, colas y reintentos.
+10. Correos personalizados por evento desde la cuenta autorizada del organizador de la misma organización. Envío automático del QR al confirmar cada inscripción, reenvío de QR, notificaciones de cancelación y modificación de eventos, envío automático de certificados, historial de envíos, errores y reintentos. Pausar la cola si se revoca la autorización.
 11. Dashboard, reportes y exportaciones.
 12. Seguridad integral, rendimiento y pruebas finales.
 13. Preparación controlada para producción.

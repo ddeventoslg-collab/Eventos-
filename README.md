@@ -1,5 +1,13 @@
 # EventFlow QR
 
+## Asistencia en local
+
+1. Abre [Asistencias](http://localhost:5173/app/asistencias) con una cuenta organizadora. Selecciona un evento con inscripciones confirmadas y fechas que incluyan la hora actual para probar marcas en vivo.
+2. Elige registro único, entrada y salida, días o sesiones. Introduce horarios en la zona del evento, con un bloque por día o por sesión, ordenados y sin solapamientos. El cierre es exclusivo. Guarda el mínimo requerido (1–100%). Tras la primera marca se conservan la modalidad y los bloques. Puedes ajustar el mínimo.
+3. Abre o recarga el [escáner](http://localhost:5173/app/escaner) con permiso de escaneo y asistencia. Elige evento y acción. «Solo verificar» conserva el comportamiento anterior. Selecciona el bloque o la entrada/salida antes de presentar el QR. Un segundo intento de la misma marca debe indicar que ya se registró.
+4. El panel se actualiza cada 20 segundos mientras está visible. Busca por nombre o referencia, elige el bloque y filtra los resultados. El CSV incluye todos los bloques de los participantes filtrados. Custodia las exportaciones como datos personales.
+5. Para registrar a mano usa la acción de la fila. Para rectificar o añadir una hora pasada, abre **Corregir registro**, indica horas y justificación. Vaciar ambas horas anula la marca conservando versiones. Consulta **Historial del bloque**. La elegibilidad es un indicador. La emisión queda para la Fase 9.
+
 ## Códigos QR en local
 
 1. En [Participantes](http://localhost:5173/app/participantes), selecciona un evento publicado y vigente. Confirma una inscripción pendiente y vuelve a abrir la ficha para ver el código y descargar su PNG.

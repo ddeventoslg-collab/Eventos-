@@ -59,6 +59,7 @@ const rolePermissions: Record<MemberRole, readonly Permission[]> = {
     "participants:read",
     "participants:manage",
     "qr:generate",
+    "attendance:manage",
     "certificates:manage",
     "certificates:revoke",
     "communications:manage",

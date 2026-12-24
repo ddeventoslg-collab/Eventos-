@@ -6,7 +6,23 @@ import { displayDate, eventsApi } from "./eventData";
 import type { Option } from "./registrationModel";
 import "./scanner.css";
 
+type ScanOption = Option & {
+  attendancePlan?: {
+    mode: string;
+    version: number;
+    slots: { label: string; start: string; end: string }[];
+  };
+};
+const accepted = (status?: string) =>
+  ["VALID", "ENTERED", "EXITED", "RECORDED"].includes(status || "");
 const messages = {
+  ENTERED: "Entrada registrada",
+  EXITED: "Salida registrada",
+  RECORDED: "Asistencia registrada",
+  STALE: "La configuración cambió. Recarga la página.",
+  OUTSIDE: "Fuera del horario habilitado",
+  NO_ENTRY: "Sin entrada previa",
+  DUPLICATE: "Ya se registró esta marca",
   VALID: "Código válido",
   INVALID: "Código inválido",
   NOT_FOUND: "Participante no encontrado",
@@ -45,7 +61,7 @@ export function Scanner() {
             {active?.name}
           </div>
           <h1>Escáner QR</h1>
-          <p>Solo verificación · No se registra asistencia.</p>
+          <p>Elige si quieres verificar el código o registrar una marca.</p>
         </div>
       </div>
       {active && (
@@ -58,7 +74,7 @@ export function Scanner() {
   );
 }
 function EventPicker({ base }: { base: string }) {
-  const [events, setEvents] = useState<Option[]>();
+  const [events, setEvents] = useState<ScanOption[]>();
   const [failed, fail] = useState(false);
   const [event, select] = useState("");
   useEffect(() => {
@@ -94,7 +110,11 @@ function EventPicker({ base }: { base: string }) {
         </select>
       </label>
       {event ? (
-        <Reader key={event} path={base + "/" + event + "/verify"} />
+        <ScanMode
+          key={event}
+          path={base + "/" + event + "/verify"}
+          event={events!.find((e) => e.id === event)!}
+        />
       ) : (
         <Card className="form-block">
           <ScanLine size={32} />
@@ -107,7 +127,49 @@ function EventPicker({ base }: { base: string }) {
     </>
   );
 }
-function Reader({ path }: { path: string }) {
+function ScanMode({ path, event }: { path: string; event: ScanOption }) {
+  const [choice, choose] = useState("");
+  const plan = event.attendancePlan;
+  const [slot, direction] = choice.split("-");
+  const payload =
+    choice && plan
+      ? JSON.stringify({ version: plan.version, slot: Number(slot), direction })
+      : "";
+  return (
+    <>
+      {plan && (
+        <label>
+          Acción del escáner
+          <select value={choice} onChange={(e) => choose(e.target.value)}>
+            <option value="">Solo verificar</option>
+            {plan.slots.map((s, i) => (
+              <optgroup
+                key={i}
+                label={
+                  s.label +
+                  " · " +
+                  displayDate(s.start, event.timezone) +
+                  " — " +
+                  displayDate(s.end, event.timezone)
+                }
+              >
+                <option value={i + "-IN"}>
+                  {plan.mode === "PAIR" ? "Entrada" : "Registrar asistencia"} ·{" "}
+                  {s.label}
+                </option>
+                {plan.mode === "PAIR" && (
+                  <option value={i + "-OUT"}>Salida · {s.label}</option>
+                )}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+      )}
+      <Reader key={payload} path={path} payload={payload} />
+    </>
+  );
+}
+function Reader({ path, payload }: { path: string; payload: string }) {
   const [result, setResult] = useState<Result>();
   const [busy, setBusy] = useState(false);
   const [error, report] = useState("");
@@ -134,15 +196,16 @@ function Reader({ path }: { path: string }) {
       window.clearTimeout(timer.current);
       try {
         const response = await eventsApi<Result>(path, "POST", {
-          // Evita transmitir el contenido de códigos ajenos a EventFlow.
+          mark: payload ? JSON.parse(payload) : undefined,
           code: /^EF1-[A-Za-z0-9_-]{43}$/.test(code.trim()) ? code.trim() : "",
         });
         setResult(response);
         timer.current = window.setTimeout(() => setResult(undefined), 10000);
         const player = audio.current;
         if (player) {
-          player.src =
-            response.status === "VALID" ? "/qr-ok.wav" : "/qr-error.wav";
+          player.src = accepted(response.status)
+            ? "/qr-ok.wav"
+            : "/qr-error.wav";
           void player.play().catch((reason: unknown) => {
             if (
               audio.current === player &&
@@ -162,7 +225,7 @@ function Reader({ path }: { path: string }) {
         setBusy(false);
       }
     },
-    [path],
+    [path, payload],
   );
   async function read(file: File) {
     report("");
@@ -194,7 +257,7 @@ function Reader({ path }: { path: string }) {
         <Card
           className={
             "form-block qr-result " +
-            (result?.status === "VALID"
+            (accepted(result?.status)
               ? "qr-ok"
               : result || error
                 ? "qr-warning"
@@ -259,7 +322,7 @@ function Reader({ path }: { path: string }) {
               />
             </label>
             <button className="button button-primary" disabled={busy}>
-              Verificar código
+              {payload ? "Registrar marca" : "Verificar código"}
             </button>
           </form>
         </Card>

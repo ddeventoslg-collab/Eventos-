@@ -20,7 +20,7 @@ test("portal anónimo y administración en MariaDB desde móvil", async ({
     location: "Auditorio",
     mode: "IN_PERSON",
     capacity: 35,
-    startsAt: "2090-06-02T15:00:00Z",
+    startsAt: "2020-06-02T15:00:00Z",
     endsAt: "2090-06-02T16:00:00Z",
   });
   await post(root + "/events/" + event.id + "/publish", { confirm: true });
@@ -173,6 +173,42 @@ test("portal anónimo y administración en MariaDB desde móvil", async ({
   await expect(scanner.locator(".camera-panel select")).toHaveValue("test");
   await scanner.getByRole("button", { name: "Detener cámara" }).click();
   await page.getByText("Visitante local").click();
+  const panel = await page.context().newPage();
+  await panel.setViewportSize({ width: 375, height: 812 });
+  await panel.goto("/app/asistencias");
+  await panel.getByLabel("Evento de asistencia").selectOption(event.id);
+  await panel.getByLabel("Modalidad de asistencia").selectOption("PAIR");
+  await panel.getByRole("button", { name: "Guardar configuración" }).click();
+  await expect(panel.getByText("Configuración guardada")).toBeVisible();
+  await scanner.reload();
+  await scanner.getByLabel("Evento a verificar").selectOption(event.id);
+  await scanner.getByLabel("Acción del escáner").selectOption("0-IN");
+  await scanner.getByLabel("Identificador QR").fill(code);
+  await scanner.getByRole("button", { name: "Registrar marca" }).click();
+  await expect(scanner.getByText("Entrada registrada")).toBeVisible();
+  await panel.reload();
+  await panel.getByLabel("Evento de asistencia").selectOption(event.id);
+  await panel.getByRole("button", { name: "Registrar salida" }).click();
+  await expect(panel.locator("article").getByText("100%")).toBeVisible();
+  await panel.getByText("Corregir registro").click();
+  await panel.getByLabel("Justificación").fill("Prueba de salida");
+  await panel.getByLabel("Hora de salida").fill("");
+  await panel.getByRole("button", { name: "Guardar corrección" }).click();
+  await expect(panel.getByText("Corrección guardada")).toBeVisible();
+  await panel.getByText("Historial del bloque").click();
+  await expect(panel.getByText(/Prueba de salida/)).toBeVisible();
+  expect(
+    await panel.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  const report = panel.waitForEvent("download");
+  await panel.getByRole("button", { name: "Exportar CSV" }).click();
+  expect(readFileSync(await (await report).path(), "utf8")).toContain(
+    "Visitante local",
+  );
+  await panel.close();
+  await scanner.getByLabel("Acción del escáner").selectOption("");
   await button("Regenerar QR").click();
   await expect
     .poll(

@@ -1,5 +1,11 @@
 # Changelog
 
+## Fase 8 — Asistencia local
+
+- Fase 7 completada funcionalmente tras la confirmación manual de generación y escaneo. Quedan verificaciones físicas.
+- Se incorporaron planes de asistencia, registro manual y por QR, horarios, avisos de duplicado, historial de correcciones, filtros, indicadores, elegibilidad y CSV.
+- Se detallaron los requisitos de envío en el plan de la Fase 10. Sin emisión de certificados ni envíos.
+
 ## Fase 7 — Códigos QR
 
 - Cierre de la Fase 6 tras la confirmación manual de formularios e inscripciones.

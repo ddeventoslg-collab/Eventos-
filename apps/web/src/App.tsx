@@ -18,6 +18,7 @@ import { PlatformPage } from "./pages/PlatformPage";
 import { AccountFlows, LocalMailbox } from "./auth/AccountFlows";
 import { OAuthCompletion, OAuthWaiting } from "./auth/OAuthCompletion";
 
+const Attendance = lazy(() => import("./pages/Attendance"));
 const Scanner = lazy(async () => ({
   default: (await import("./pages/Scanner")).Scanner,
 }));
@@ -78,6 +79,7 @@ export function App() {
                         "/app/inscripciones",
                         "/app/participantes",
                         "/app/escaner",
+                        "/app/asistencias",
                         "/app/perfil",
                         "/app/organizaciones",
                         "/app/usuarios",
@@ -104,6 +106,14 @@ export function App() {
                 <Route
                   path="/app/organizaciones/nueva"
                   element={<OrganizationForm create />}
+                />
+                <Route
+                  path="/app/asistencias"
+                  element={
+                    <Suspense fallback={<p>Cargando asistencia…</p>}>
+                      <Attendance />
+                    </Suspense>
+                  }
                 />
                 <Route path="/app/eventos" element={<Events />} />
                 <Route path="/app/formularios" element={<Forms />} />

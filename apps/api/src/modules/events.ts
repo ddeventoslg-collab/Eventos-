@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { fitsSchedule } from "./attendance.js";
 import type { PrismaClient, Prisma } from "@prisma/client";
 import { Router } from "express";
 import { z } from "zod";
@@ -251,6 +252,12 @@ export function eventRouter(prisma: PrismaClient) {
               }))
           )
             return 409;
+          if (input.success) {
+            const plan = await tx.attendancePlan.findFirst({
+              where: { organizationId, eventId: id },
+            });
+            if (plan && !fitsSchedule(input.data, plan)) return 409;
+          }
           event = await tx.event.update({
             where: { id, organizationId },
             data: input.success ? input.data : { status: transition!.to },

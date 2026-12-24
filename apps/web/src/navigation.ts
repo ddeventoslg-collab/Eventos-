@@ -92,8 +92,7 @@ export const navigation: NavigationSection[] = [
         label: "Escáner QR",
         path: "/app/escaner",
         icon: ScanLine,
-        description:
-          "Verifica códigos de inscripciones sin registrar asistencia.",
+        description: "Verifica códigos o registra asistencia.",
       },
       {
         label: "Asistencias",

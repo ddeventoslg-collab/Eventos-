@@ -1,5 +1,15 @@
 # Arquitectura
 
+## Asistencia
+
+La migración aditiva `20261224010000_attendance` vincula AttendancePlan con el evento y AttendanceRevision con la inscripción mediante claves compuestas por organización. Los intervalos se almacenan en UTC y se presentan en la zona del evento. Cada plan admite hasta 100 bloques sin solapamiento. Los días se validan en la zona local. El plan tiene versión para rechazar solicitudes desactualizadas. La edición del evento no puede dejar sus bloques fuera del calendario.
+
+La API `/api/organizations/:organizationId/attendance` requiere sesión, organización activa, lectura de organización y attendance:manage. La gestión del plan, las correcciones y la consulta del historial requieren además events:update y participants:read. El organizador recibe attendance:manage por defecto y conserva las restricciones de permisos explícitos. El operador puede marcar sin acceder a justificaciones ni al historial. El QR exige adicionalmente qr:scan. La verificación sin marca sigue disponible.
+
+Las escrituras adquieren el bloqueo de la organización y comprueban de nuevo permisos, evento e inscripción confirmada. El escaneo valida la emisión dentro de la misma transacción. Se usa el reloj de la API. La revisión más reciente por inscripción y bloque determina la entrada y salida vigentes. La clave única incluye organización, inscripción, índice de bloque y revisión. Las rectificaciones exigen versión, justificación y horas dentro del intervalo sin anticipar el reloj. Cada revisión incluye actor, origen y fecha, con una referencia en AuditLog. Las anulaciones se agregan sin borrar filas.
+
+El informe considera únicamente inscripciones confirmadas. La asistencia general divide participantes con alguna entrada por confirmados. En modalidad doble, una entrada sin salida cuenta como presente hasta registrar o corregir la salida. El avance individual se calcula por bloques completos de igual peso, incluidos los futuros en el denominador. El modo doble exige ambas marcas y no mide duración. El mínimo se compara sin redondear. Para certificados y correo se conservarán inscripción, organización, evento, plan, revisiones y resultado del cálculo. Antes de emitir se deberá volver a comprobar el estado del evento y la elegibilidad.
+
 ## Emisión y verificación QR
 
 La migración aditiva `20261223220000_qr_passes` crea QrPass. Cada fila referencia una inscripción por organización e identificador. La inscripción determina el evento y el participante. El índice único de organización, inscripción y active admite una fila activa y múltiples revocadas con active NULL. El servidor confirma y emite en una misma transacción. Para rechazo y cancelación revoca dentro de la transacción de cambio de estado. La regeneración comprueba la versión vista por el operador antes de reemplazarla. El bloqueo de organización serializa las operaciones concurrentes.
@@ -10,7 +20,7 @@ Las rutas bajo `/api/organizations/:organizationId/qr` requieren sesión y organ
 
 El navegador usa qrcode para PNG, fflate para el ZIP y jsQR para leer imágenes y vídeo localmente. La API valida el identificador y el estado actual del evento y de la inscripción. Solo devuelve el nombre para una verificación válida. El resultado desaparece tras diez segundos. Un escaneo no consume el código. La auditoría de verificación se refiere al evento, sin registrar movimientos de personas.
 
-Las futuras entradas, salidas y jornadas podrán referenciar la inscripción y la emisión que se verificó. Los certificados seguirán vinculados a la inscripción. El envío futuro requiere una cuenta autorizada del organizador dentro de la misma organización. Estos flujos permanecen fuera de la Fase 7.
+Los certificados seguirán vinculados a la inscripción. El envío futuro requiere una cuenta autorizada del organizador dentro de la misma organización.
 
 ## Inscripciones y participantes
 

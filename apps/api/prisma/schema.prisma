@@ -53,25 +53,25 @@ enum EventStatus {
 }
 
 model User {
-  id                      String               @id @default(cuid())
-  email                   String               @unique @db.VarChar(191)
-  displayName             String?              @db.VarChar(191)
-  passwordHash            String?              @db.VarChar(255)
-  emailVerifiedAt         DateTime?
-  isActive                Boolean              @default(true)
-  isSuperAdmin            Boolean              @default(false)
-  identities              AuthIdentity[]
-  memberships             OrganizationMember[]
-  sessions                Session[]
-  verificationTokens      EmailVerificationToken[]
-  passwordResetTokens     PasswordResetToken[]
-  consentRecords          ConsentRecord[]
-  auditLogs               AuditLog[]
-  sentInvitations         Invitation[]
-  ownedEmailAccounts      EmailAccount[]       @relation("EmailAccountOwner")
-  organizedEvents         Event[]              @relation("EventOrganizer")
-  createdAt               DateTime             @default(now())
-  updatedAt               DateTime             @updatedAt
+  id                  String                   @id @default(cuid())
+  email               String                   @unique @db.VarChar(191)
+  displayName         String?                  @db.VarChar(191)
+  passwordHash        String?                  @db.VarChar(255)
+  emailVerifiedAt     DateTime?
+  isActive            Boolean                  @default(true)
+  isSuperAdmin        Boolean                  @default(false)
+  identities          AuthIdentity[]
+  memberships         OrganizationMember[]
+  sessions            Session[]
+  verificationTokens  EmailVerificationToken[]
+  passwordResetTokens PasswordResetToken[]
+  consentRecords      ConsentRecord[]
+  auditLogs           AuditLog[]
+  sentInvitations     Invitation[]
+  ownedEmailAccounts  EmailAccount[]           @relation("EmailAccountOwner")
+  organizedEvents     Event[]                  @relation("EventOrganizer")
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
 }
 
 model PlatformSetting {
@@ -139,39 +139,39 @@ model OrganizationMember {
 }
 
 model Session {
-  id           String    @id @default(cuid())
-  userId       String
-  tokenHash    String    @unique @db.VarChar(255)
-  previousTokenHash String? @unique @db.VarChar(64)
-  lastActiveAt DateTime @default(now())
-  expiresAt    DateTime
-  revokedAt    DateTime?
-  ipAddress    String?   @db.VarChar(64)
-  userAgent    String?   @db.VarChar(512)
-  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id                String    @id @default(cuid())
+  userId            String
+  tokenHash         String    @unique @db.VarChar(255)
+  previousTokenHash String?   @unique @db.VarChar(64)
+  lastActiveAt      DateTime  @default(now())
+  expiresAt         DateTime
+  revokedAt         DateTime?
+  ipAddress         String?   @db.VarChar(64)
+  userAgent         String?   @db.VarChar(512)
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   @@index([userId, expiresAt])
 }
 
 model AuthThrottle {
-  keyHash     String   @id @db.VarChar(64)
-  failures    Int      @default(0)
-  windowStart DateTime @default(now())
+  keyHash     String    @id @db.VarChar(64)
+  failures    Int       @default(0)
+  windowStart DateTime  @default(now())
   lockedUntil DateTime?
-  updatedAt   DateTime @updatedAt
+  updatedAt   DateTime  @updatedAt
 }
 
 model EmailVerificationToken {
-  id        String    @id @default(cuid())
-  userId    String
-  targetEmail String? @db.VarChar(191)
-  tokenHash String    @unique @db.VarChar(64)
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id          String    @id @default(cuid())
+  userId      String
+  targetEmail String?   @db.VarChar(191)
+  tokenHash   String    @unique @db.VarChar(64)
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
 }
@@ -279,37 +279,38 @@ enum EventMode {
 }
 
 model Event {
-  id                 String       @id @default(cuid())
+  attendancePlan     AttendancePlan?
+  id                 String          @id @default(cuid())
   organizationId     String
   organizerId        String
   senderEmailId      String?
-  name               String       @db.VarChar(191)
-  publicSlug         String       @unique @db.VarChar(191)
-  description        String?      @db.Text
-  mode               EventMode    @default(IN_PERSON)
-  location           String?      @db.VarChar(500)
+  name               String          @db.VarChar(191)
+  publicSlug         String          @unique @db.VarChar(191)
+  description        String?         @db.Text
+  mode               EventMode       @default(IN_PERSON)
+  location           String?         @db.VarChar(500)
   capacity           Int?
-  status             EventStatus  @default(DRAFT)
+  status             EventStatus     @default(DRAFT)
   startsAt           DateTime?
   endsAt             DateTime?
-  timezone           String       @default("America/Bogota") @db.VarChar(64)
-  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  organizer          User         @relation("EventOrganizer", fields: [organizerId], references: [id], onDelete: Restrict)
-  senderEmailAccount EmailAccount? @relation("EventSender", fields: [senderEmailId], references: [id], onDelete: SetNull)
+  timezone           String          @default("America/Bogota") @db.VarChar(64)
+  organization       Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  organizer          User            @relation("EventOrganizer", fields: [organizerId], references: [id], onDelete: Restrict)
+  senderEmailAccount EmailAccount?   @relation("EventSender", fields: [senderEmailId], references: [id], onDelete: SetNull)
   forms              EventForm[]
   registrations      Registration[]
   registrationFormId String?
-  accepting          Boolean      @default(false)
-  uniqueEmail        Boolean      @default(true)
+  accepting          Boolean         @default(false)
+  uniqueEmail        Boolean         @default(true)
   opensAt            DateTime?
   closesAt           DateTime?
-  createdAt          DateTime     @default(now())
-  updatedAt          DateTime     @updatedAt
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
 
+  @@unique([organizationId, id])
   @@index([organizationId, status])
   @@index([organizerId])
   @@index([senderEmailId])
-  @@unique([organizationId, id])
 }
 
 model EventForm {
@@ -330,15 +331,15 @@ model EventForm {
 }
 
 model FormVersion {
-  registrations Registration[]
-  id             String    @id @default(cuid())
+  registrations  Registration[]
+  id             String         @id @default(cuid())
   organizationId String
   formId         String
-  form           EventForm @relation(fields: [organizationId, formId], references: [organizationId, id], onDelete: Restrict)
+  form           EventForm      @relation(fields: [organizationId, formId], references: [organizationId, id], onDelete: Restrict)
   number         Int
   revision       Int
   definition     Json
-  createdAt      DateTime  @default(now())
+  createdAt      DateTime       @default(now())
 
   @@unique([organizationId, formId, number])
   @@unique([organizationId, formId, revision])
@@ -353,27 +354,28 @@ enum RegistrationStatus {
 }
 
 model Registration {
+  attendance     AttendanceRevision[]
   passes         QrPass[]
-  id             String             @id @default(uuid())
+  id             String               @id @default(uuid())
   organizationId String
   eventId        String
   versionId      String
-  event          Event              @relation(fields: [organizationId, eventId], references: [organizationId, id], onDelete: Restrict)
-  version        FormVersion        @relation(fields: [organizationId, versionId], references: [organizationId, id], onDelete: Restrict)
-  name           String             @db.VarChar(160)
-  email          String             @db.VarChar(191)
+  event          Event                @relation(fields: [organizationId, eventId], references: [organizationId, id], onDelete: Restrict)
+  version        FormVersion          @relation(fields: [organizationId, versionId], references: [organizationId, id], onDelete: Restrict)
+  name           String               @db.VarChar(160)
+  email          String               @db.VarChar(191)
   answers        Json
-  status         RegistrationStatus @default(PENDING)
-  manual         Boolean            @default(false)
+  status         RegistrationStatus   @default(PENDING)
+  manual         Boolean              @default(false)
   consentAt      DateTime
-  consentText    String             @db.Text
-  createdAt      DateTime           @default(now())
-  updatedAt      DateTime           @updatedAt
+  consentText    String               @db.Text
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
 
+  @@unique([organizationId, id])
   @@index([organizationId, eventId, status])
   @@index([organizationId, eventId, email])
   @@index([organizationId, versionId])
-  @@unique([organizationId, id])
 }
 
 model QrPass {
@@ -387,4 +389,33 @@ model QrPass {
   revokedAt      DateTime?
 
   @@unique([organizationId, registrationId, active])
+}
+
+model AttendancePlan {
+  organizationId String
+  eventId        String
+  event          Event  @relation(fields: [organizationId, eventId], references: [organizationId, id], onDelete: Restrict)
+  version        Int
+  mode           String @db.VarChar(16)
+  threshold      Int
+  slots          Json
+
+  @@id([organizationId, eventId])
+}
+
+model AttendanceRevision {
+  id             String       @id @default(uuid())
+  organizationId String
+  registrationId String
+  registration   Registration @relation(fields: [organizationId, registrationId], references: [organizationId, id], onDelete: Restrict)
+  slot           Int
+  revision       Int
+  entered        DateTime?
+  exited         DateTime?
+  actorId        String
+  source         String       @db.VarChar(16)
+  reason         String?      @db.VarChar(500)
+  createdAt      DateTime     @default(now())
+
+  @@unique([organizationId, registrationId, slot, revision])
 }

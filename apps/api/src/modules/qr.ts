@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { authorizeMembership } from "../security/permissions.js";
 import { hashToken } from "../security/tokens.js";
+import { stamp, record } from "./attendance.js";
 
 type Tx = Prisma.TransactionClient;
 type Ref = { organizationId: string; registrationId: string };
@@ -60,7 +61,10 @@ async function audit(
   });
 }
 const valid = z
-  .object({ code: z.string().regex(/^EF1-[A-Za-z0-9_-]{43}$/) })
+  .object({
+    code: z.string().regex(/^EF1-[A-Za-z0-9_-]{43}$/),
+    mark: stamp.optional(),
+  })
   .strict();
 const action = z
   .object({
@@ -101,6 +105,14 @@ export function qrRouter(db: PrismaClient) {
           startsAt: true,
           timezone: true,
           status: true,
+          attendancePlan: authorizeMembership(
+            m,
+            m.userId,
+            m.organizationId,
+            "attendance:manage",
+          )
+            ? { select: { version: true, mode: true, slots: true } }
+            : false,
         },
         orderBy: { startsAt: "desc" },
       }),
@@ -135,7 +147,7 @@ export function qrRouter(db: PrismaClient) {
             return 403;
           const event = await tx.event.findFirst({
             where: { organizationId, id: eventId },
-            select: { status: true, endsAt: true },
+            select: { status: true, startsAt: true, endsAt: true },
           });
           if (!event) return 404;
           const closed =
@@ -144,6 +156,17 @@ export function qrRouter(db: PrismaClient) {
             event.endsAt <= new Date();
           if (mode === "scan") {
             const input = valid.safeParse(req.body);
+            if (
+              input.success &&
+              input.data.mark &&
+              !authorizeMembership(
+                m,
+                userId,
+                organizationId,
+                "attendance:manage",
+              )
+            )
+              return 403;
             const pass = input.success
               ? await tx.qrPass.findFirst({
                   where: { organizationId, digest: hashToken(input.data.code) },
@@ -188,6 +211,17 @@ export function qrRouter(db: PrismaClient) {
               eventId,
               "event",
             );
+            if (status === "VALID" && row && input.success && input.data.mark) {
+              const outcome = await record(
+                tx,
+                { organizationId, eventId, actorId: userId },
+                event,
+                row.id,
+                input.data.mark,
+                "QR",
+              );
+              return { status: outcome, name: row.name };
+            }
             return status === "VALID"
               ? { status, name: row!.name }
               : { status };
