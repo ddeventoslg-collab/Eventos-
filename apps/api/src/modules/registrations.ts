@@ -1,4 +1,5 @@
 import { Router, type RequestHandler } from "express";
+import { issue, revoke } from "./qr.js";
 import rateLimit from "express-rate-limit";
 import type { PrismaClient, Prisma, Event } from "@prisma/client";
 import { allowedOrigins } from "../config/env.js";
@@ -183,6 +184,10 @@ function mutation(
             where: { ...scope, id },
             data: change.data,
           });
+          const ref = { organizationId, registrationId: id };
+          if (change.data.status === "CONFIRMED")
+            await issue(tx, ref, actorId!);
+          else await revoke(tx, ref, actorId!);
           await log(id, change.data.status.toLowerCase());
         } else {
           const version = await tx.formVersion.findFirst({
@@ -341,6 +346,7 @@ export function registrationRouter(db: PrismaClient) {
     res.locals.rights = {
       read,
       manage: read && can("participants:manage"),
+      qr: read && can("qr:generate") && can("organization:read"),
       configure,
     };
     next();

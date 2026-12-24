@@ -2,7 +2,21 @@
 
 ## Estado actual
 
+### Fase 7 — Emisión y verificación QR
+
+Antes de la migración se comprobaron dos respaldos SQL en storage con las 19 tablas originales y el marcador de finalización. La migración aditiva `20261223220000_qr_passes` se aplicó con eventflow_migrate primero en eventflow_qr_test y luego en eventflow_qr. Prisma confirmó 11 migraciones al día en MariaDB 11.4. La clave QR local está en el archivo ignorado de la API. Debe conservarse por separado de los volcados SQL.
+
+Vitest pasó 44/44 en 19 archivos. La confirmación y la regeneración concurrentes devolvieron 200 y 409 en cada par. Se verificaron la generación para registros anteriores, la exclusión de revocados del lote, los permisos de operador y organizador, las denegaciones por origen y sesión, los límites de solicitudes, el aislamiento y la auditoría. Se distinguieron códigos inválidos, desconocidos, revocados y de otro evento, inscripciones canceladas o rechazadas y eventos cerrados o cancelados.
+
+En Chrome a 375 px se descargó el PNG y se comprobó su igualdad con el PNG incluido en el ZIP. Otro ZIP contenía dos imágenes distintas. El lector verificó la imagen, un identificador manual y un flujo de vídeo virtual creado con el PNG descargado. Se probaron la selección de cámara, los dos avisos de sonido mediante reproducción en el navegador, la regeneración y la revocación. Quedan sin comprobar cámaras físicas, altavoces y dispositivos móviles reales. El ZIP se prepara en la memoria del navegador. Falta medir la exportación a gran escala.
+
+Playwright terminó con 17/17 en Chrome. En la primera ejecución completa falló la aceptación de una invitación. Se redujo la preparación duplicada de eventos y formularios con altas por la API real de pruebas, manteniendo las comprobaciones de autenticación y los límites del servidor. Pasaron ESLint, TypeScript, formato y build. Se separó la carga del escáner del paquete inicial. Rollup descartó dos anotaciones en comentarios de Zod. El servidor devolvió 200 para salud, participantes, escáner y avisos WAV, y 401 para el listado de eventos del escáner sin sesión.
+
+La subfase 3.7 sigue abierta. El escaneo no crea registros de asistencia ni activa envíos de correo. La Fase 8 no se ha iniciado.
+
 ### Fase 6 — Inscripciones y gestión de participantes
+
+Completada en el commit local `26eee80`. El usuario confirmó sus pruebas manuales de formularios e inscripciones.
 
 Se respaldaron eventflow_qr y eventflow_qr_test en storage. Ambos volcados SQL incluyeron las 18 tablas y el marcador de finalización. La migración aditiva `20261223210000_registrations` se aplicó con eventflow_migrate primero en pruebas y después en desarrollo. El cliente se regeneró sin actualizar dependencias. Prisma confirmó diez migraciones al día.
 

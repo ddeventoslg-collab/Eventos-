@@ -1,5 +1,17 @@
 # Arquitectura
 
+## Emisión y verificación QR
+
+La migración aditiva `20261223220000_qr_passes` crea QrPass. Cada fila referencia una inscripción por organización e identificador. La inscripción determina el evento y el participante. El índice único de organización, inscripción y active admite una fila activa y múltiples revocadas con active NULL. El servidor confirma y emite en una misma transacción. Para rechazo y cancelación revoca dentro de la transacción de cambio de estado. La regeneración comprueba la versión vista por el operador antes de reemplazarla. El bloqueo de organización serializa las operaciones concurrentes.
+
+El contenido del QR es el prefijo EF1- y un HMAC-SHA-256 en base64url calculado con la clave de servidor sobre organización, inscripción y un UUID aleatorio de emisión. El contenido no incluye datos personales legibles. MariaDB guarda la huella SHA-256 para buscar y validar, además de la referencia y fechas de emisión y revocación. Las respuestas privadas usan no-store. El identificador viaja en el cuerpo de POST y nunca en la URL. Los registros de auditoría omiten el código y las respuestas del participante.
+
+Las rutas bajo `/api/organizations/:organizationId/qr` requieren sesión y organization:read. La emisión manual y descarga requieren además events:read, participants:read y qr:generate. La confirmación autorizada de la inscripción genera el código automáticamente sin devolverlo. La verificación y el selector de eventos exigen qr:scan. El operador de acreditación puede verificar sin descargar códigos. Un código de otra organización se trata igual que un identificador desconocido. El estado de otro evento solo se distingue dentro de la organización. El límite específico es de 150 solicitudes por IP y minuto en memoria, además del límite general de la API.
+
+El navegador usa qrcode para PNG, fflate para el ZIP y jsQR para leer imágenes y vídeo localmente. La API valida el identificador y el estado actual del evento y de la inscripción. Solo devuelve el nombre para una verificación válida. El resultado desaparece tras diez segundos. Un escaneo no consume el código. La auditoría de verificación se refiere al evento, sin registrar movimientos de personas.
+
+Las futuras entradas, salidas y jornadas podrán referenciar la inscripción y la emisión que se verificó. Los certificados seguirán vinculados a la inscripción. El envío futuro requiere una cuenta autorizada del organizador dentro de la misma organización. Estos flujos permanecen fuera de la Fase 7.
+
 ## Inscripciones y participantes
 
 La migración `20261223210000_registrations` deja las inscripciones deshabilitadas por defecto. El evento conserva su publicSlug único y selecciona un único formulario publicado. El servidor comprueba que pertenezca a la organización y evento antes de guardar la configuración y al recuperar su publicación más reciente. La ruta local `/inscripcion/:slug` utiliza GET y POST sobre `/api/portal/:slug` sin crear una sesión. No entrega el listado ni los contactos de participantes, credenciales de acceso, ubicación o borradores. El nombre y descripción del evento, organización, modalidad, fechas y contenido publicado se consideran visibles para quien reciba el enlace.

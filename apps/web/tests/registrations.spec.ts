@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { eventOwner } from "./eventOwner";
+import { unzipSync } from "fflate";
+import { readFileSync } from "node:fs";
 
 test("portal anónimo y administración en MariaDB desde móvil", async ({
   page,
@@ -11,32 +14,7 @@ test("portal anónimo y administración en MariaDB desde móvil", async ({
     !process.env.EVENTFLOW_TEST_DATABASE_URL,
     "Requiere MariaDB de pruebas configurada.",
   );
-  const email = `playwright-${randomUUID()}@example.test`;
-  // Preparar el evento por la API real sin repetir los recorridos de las fases 3–5.
-  const password = randomUUID();
-  const headers = { Origin: new URL(test.info().project.use.baseURL!).origin };
-  async function post(path: string, data: object) {
-    const result = await page.request.post("/api/" + path, { data, headers });
-    expect(result.ok(), path + " HTTP " + result.status()).toBeTruthy();
-    return result.json();
-  }
-  await post("auth/register", {
-    name: "Persona de prueba",
-    email,
-    password,
-    confirmPassword: password,
-    termsAccepted: true,
-    privacyAccepted: true,
-  });
-  await post("auth/login", { email, password });
-  await post("organizations", {
-    name: "Equipo local",
-    slug: "org-" + randomUUID(),
-  });
-  const { organizations } = await (
-    await page.request.get("/api/organizations")
-  ).json();
-  const root = "organizations/" + organizations[0].id;
+  const { root, post } = await eventOwner(page);
   const { event } = await post(root + "/events", {
     name: "Encuentro",
     location: "Auditorio",
@@ -109,6 +87,112 @@ test("portal anónimo y administración en MariaDB desde móvil", async ({
   await expect(page.getByText("Cali", { exact: true })).toBeVisible();
   await button("Confirmar").click();
   await expect(page.locator(".participant-row")).toContainText("Confirmada");
+  await page.getByText("Visitante local").click();
+  await expect(page.getByAltText("Código QR del participante")).toBeVisible();
+  const code = await page.getByLabel("Identificador QR").inputValue();
+  const pngDownload = page.waitForEvent("download");
+  await button("Descargar PNG").click();
+  const png = readFileSync(await (await pngDownload).path());
+  await button("Volver a participantes").click();
+  const zipDownload = page.waitForEvent("download");
+  await button("Descargar ZIP de QR").click();
+  const files = unzipSync(readFileSync(await (await zipDownload).path()));
+  expect(Object.keys(files)).toHaveLength(1);
+  expect(Buffer.from(Object.values(files)[0]!).equals(png)).toBe(true);
+  const scanner = await page.context().newPage();
+  await scanner.setViewportSize({ width: 375, height: 812 });
+  await scanner.goto("/app/escaner");
+  await scanner.getByLabel("Evento a verificar").selectOption(event.id);
+  await scanner.evaluate(() => {
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = async function () {
+      await play.call(this);
+      if (this instanceof HTMLAudioElement)
+        document.body.dataset.alertSound = new URL(this.src).pathname;
+    };
+  });
+  await scanner.getByLabel("Alertas sonoras").check();
+  await scanner
+    .getByLabel("Escanear imagen")
+    .setInputFiles({ name: "prueba.png", mimeType: "image/png", buffer: png });
+  await expect(
+    scanner.getByText("Código válido", { exact: true }),
+  ).toBeVisible();
+  await expect(scanner.getByText("Visitante local")).toBeVisible();
+  await expect(scanner.locator("body")).toHaveAttribute(
+    "data-alert-sound",
+    "/qr-ok.wav",
+  );
+  await expect(scanner.getByText("visit@example.test")).toHaveCount(0);
+  const manual = async (value: string) => {
+    await scanner.getByLabel("Identificador QR").fill(value);
+    await scanner.getByRole("button", { name: "Verificar código" }).click();
+  };
+  await manual("prueba");
+  await expect(scanner.locator("body")).toHaveAttribute(
+    "data-alert-sound",
+    "/qr-error.wav",
+  );
+  await scanner.getByLabel("Alertas sonoras").uncheck();
+  await expect(
+    scanner.getByText("Código inválido", { exact: true }),
+  ).toBeVisible();
+  // Emite la imagen descargada como un flujo de vídeo real sin usar dispositivos físicos.
+  await scanner.evaluate(async (encoded) => {
+    const image = new Image();
+    image.src = "data:image/png;base64," + encoded;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 512;
+    canvas.getContext("2d")!.drawImage(image, 0, 0);
+    Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
+      value: async (constraints: MediaStreamConstraints) => {
+        const video = constraints.video as MediaTrackConstraints;
+        if (
+          !video.deviceId &&
+          JSON.stringify(video.facingMode) !== '{"ideal":"environment"}'
+        )
+          throw Error();
+        const stream = canvas.captureStream(5);
+        canvas.getContext("2d")!.drawImage(image, 0, 0);
+        return stream;
+      },
+    });
+    Object.defineProperty(navigator.mediaDevices, "enumerateDevices", {
+      value: async () => [
+        { kind: "videoinput", deviceId: "test", label: "Prueba local" },
+      ],
+    });
+  }, png.toString("base64"));
+  await scanner.getByRole("button", { name: "Iniciar cámara" }).click();
+  await expect(
+    scanner.getByText("Código válido", { exact: true }),
+  ).toBeVisible();
+  await scanner.locator(".camera-panel select").selectOption("test");
+  await expect(scanner.locator(".camera-panel select")).toHaveValue("test");
+  await scanner.getByRole("button", { name: "Detener cámara" }).click();
+  await page.getByText("Visitante local").click();
+  await button("Regenerar QR").click();
+  await expect
+    .poll(
+      async () =>
+        (await page.getByLabel("Identificador QR").inputValue()) !== code,
+    )
+    .toBe(true);
+  await manual(code);
+  await expect(scanner.getByText("Código revocado")).toBeVisible();
+  const replacement = await page.getByLabel("Identificador QR").inputValue();
+  await manual(replacement);
+  await expect(
+    scanner.getByText("Código válido", { exact: true }),
+  ).toBeVisible();
+  await button("Revocar QR").click();
+  await expect(button("Generar QR")).toBeVisible();
+  await manual(replacement);
+  await expect(scanner.getByText("Código revocado")).toBeVisible();
+  await scanner.close();
+  await button("Volver a participantes").click();
   await button("Registro manual").click();
   await page.getByLabel("Nombre del participante").fill("Segundo visitante");
   await page.getByLabel("Correo de contacto").fill("second@example.test");
@@ -128,4 +212,27 @@ test("portal anónimo y administración en MariaDB desde móvil", async ({
   await page.getByText("Segundo visitante").click();
   await button("Rechazar").click();
   await expect(page.locator(".participant-row")).toContainText("Rechazada");
+  await page.getByLabel("Buscar participante").clear();
+  await page.getByText("Visitante local").click();
+  await button("Generar QR").click();
+  await expect(button("Descargar PNG")).toBeVisible();
+  await button("Volver a participantes").click();
+  await button("Registro manual").click();
+  await page.getByLabel("Nombre del participante").fill("Tercer visitante");
+  await page.getByLabel("Correo de contacto").fill("third@example.test");
+  await page.getByLabel("Ciudad").fill("Medellín");
+  await page.getByLabel(/Confirmo que/).check();
+  await button("Registrar participante").click();
+  await page.getByText("Tercer visitante").click();
+  await button("Confirmar").click();
+  await expect(
+    page.locator(".participant-row").filter({ hasText: "Tercer visitante" }),
+  ).toContainText("Confirmada");
+  const groupDownload = page.waitForEvent("download");
+  await button("Descargar ZIP de QR").click();
+  const group = Object.values(
+    unzipSync(readFileSync(await (await groupDownload).path())),
+  );
+  expect(group).toHaveLength(2);
+  expect(Buffer.from(group[0]!).equals(group[1]!)).toBe(false);
 });

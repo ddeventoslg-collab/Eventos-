@@ -353,6 +353,7 @@ enum RegistrationStatus {
 }
 
 model Registration {
+  passes         QrPass[]
   id             String             @id @default(uuid())
   organizationId String
   eventId        String
@@ -373,4 +374,17 @@ model Registration {
   @@index([organizationId, eventId, email])
   @@index([organizationId, versionId])
   @@unique([organizationId, id])
+}
+
+model QrPass {
+  id             String       @id @default(uuid())
+  organizationId String
+  registrationId String
+  registration   Registration @relation(fields: [organizationId, registrationId], references: [organizationId, id], onDelete: Restrict)
+  digest         String       @unique @db.Char(64)
+  active         Boolean?     @default(true)
+  createdAt      DateTime     @default(now())
+  revokedAt      DateTime?
+
+  @@unique([organizationId, registrationId, active])
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ParticipantPass, BulkPasses } from "./PassCodes";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useOrganizations } from "../organizations/state";
 import {
@@ -334,6 +335,7 @@ function Directory({ data, path, event, refresh }: Shared) {
     ? data.versions.find((v) => v.id === row.versionId)
     : data.version;
   const endpoint = path + "/participants/" + selected;
+  const qr = path.replace("/registrations/", "/qr/");
   const close = () => {
     select("");
     edit(false);
@@ -378,6 +380,14 @@ function Directory({ data, path, event, refresh }: Shared) {
           row && (
             <Card className="form-block">
               <h2>{row.name}</h2>
+              {data.rights.qr &&
+                row.status === "CONFIRMED" &&
+                event.status === "PUBLISHED" && (
+                  <ParticipantPass
+                    key={row.id}
+                    path={qr + "/participants/" + row.id}
+                  />
+                )}
               <p>
                 {row.email} · {statusLabels[row.status]}
               </p>
@@ -453,6 +463,9 @@ function Directory({ data, path, event, refresh }: Shared) {
     );
   return (
     <>
+      {data.rights.qr && event.status === "PUBLISHED" && (
+        <BulkPasses path={qr + "/batch"} />
+      )}
       <div className="form-tools">
         {data.rights.manage && data.open && data.version && (
           <button

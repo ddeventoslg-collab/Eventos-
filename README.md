@@ -1,5 +1,17 @@
 # EventFlow QR
 
+## Códigos QR en local
+
+1. En [Participantes](http://localhost:5173/app/participantes), selecciona un evento publicado y vigente. Confirma una inscripción pendiente y vuelve a abrir la ficha para ver el código y descargar su PNG.
+2. Para las confirmaciones anteriores a esta fase, pulsa **Generar QR faltantes**. El proceso omite códigos revocados. En una ficha sin código activo puedes emitir uno nuevo expresamente.
+3. **Descargar ZIP de QR** incluye los códigos activos de todo el evento, incluso al aplicar filtros. El nombre de cada PNG contiene la referencia de inscripción. Guarda estos archivos en privado. Quien tenga una copia puede presentarla.
+4. En [Escáner QR](http://localhost:5173/app/escaner), selecciona el evento y carga un PNG, introduce su identificador completo o pulsa **Iniciar cámara**. Autoriza la cámara en el navegador y elige el dispositivo si hay varios. La opción automática prefiere la cámara trasera. Retira el código antes de presentar el siguiente. Las alertas sonoras son opcionales.
+5. Para probar la invalidación, descarga un PNG y pulsa **Regenerar QR**. El PNG anterior debe figurar como revocado. Cancelar o rechazar la inscripción también invalida su código. Repetir la verificación no marca asistencia.
+
+El escáner requiere sesión y conexión a la API. La cámara requiere permiso y un contexto seguro, como localhost en el mismo equipo o HTTPS. La dirección localhost del computador no da acceso desde otro dispositivo. Este proyecto sigue siendo exclusivamente local.
+
+En una instalación nueva configura `QR_SIGNING_KEY` en el archivo ignorado `apps/api/.env` con 32 bytes aleatorios representados por 64 caracteres hexadecimales. Conserva una copia segura separada de la base. No sustituyas una clave existente sin planificar la reemisión. Perderla impide volver a descargar los mismos códigos. El cambio de clave por sí solo no revoca los ya emitidos.
+
 ## Inscripciones y participantes
 
 1. Publica un evento cuya fecha de fin esté en el futuro. Publica al menos una versión de un formulario de ese evento.

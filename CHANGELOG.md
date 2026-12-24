@@ -1,5 +1,11 @@
 # Changelog
 
+## Fase 7 — Códigos QR
+
+- Cierre de la Fase 6 tras la confirmación manual de formularios e inscripciones.
+- Emisión automática, generación de faltantes, consulta, PNG, ZIP, revocación y regeneración.
+- Escáner con cámara seleccionable, imágenes, entrada manual y sonidos opcionales. La comprobación de validez se registra en la auditoría sin crear asistencias.
+
 ## Fase 6 — Inscripciones y participantes
 
 - Fase 5 completada tras confirmar la creación manual de formularios.

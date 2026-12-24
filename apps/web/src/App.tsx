@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AppShell } from "./layout/AppShell";
 import { Events } from "./pages/Events";
 import { Forms } from "./pages/Forms";
+import { lazy, Suspense } from "react";
 import { Participants } from "./pages/Participants";
 import { RegistrationPortal } from "./pages/RegistrationPortal";
 import { LandingPage, NotFoundPage } from "./pages/PublicPages";
@@ -17,6 +18,9 @@ import { PlatformPage } from "./pages/PlatformPage";
 import { AccountFlows, LocalMailbox } from "./auth/AccountFlows";
 import { OAuthCompletion, OAuthWaiting } from "./auth/OAuthCompletion";
 
+const Scanner = lazy(async () => ({
+  default: (await import("./pages/Scanner")).Scanner,
+}));
 export function App() {
   return (
     <ThemeProvider>
@@ -73,6 +77,7 @@ export function App() {
                         "/app/formularios",
                         "/app/inscripciones",
                         "/app/participantes",
+                        "/app/escaner",
                         "/app/perfil",
                         "/app/organizaciones",
                         "/app/usuarios",
@@ -104,6 +109,14 @@ export function App() {
                 <Route path="/app/formularios" element={<Forms />} />
                 <Route path="/app/inscripciones" element={<Participants />} />
                 <Route path="/app/participantes" element={<Participants />} />
+                <Route
+                  path="/app/escaner"
+                  element={
+                    <Suspense fallback={<p>Cargando escáner…</p>}>
+                      <Scanner />
+                    </Suspense>
+                  }
+                />
                 <Route path="/app/formularios/:formId" element={<Forms />} />
                 <Route path="/app/eventos/nuevo" element={<Events create />} />
                 <Route path="/app/eventos/:id" element={<Events />} />

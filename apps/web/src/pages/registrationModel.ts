@@ -27,7 +27,7 @@ export type PanelData = {
   used: number;
   capacity: number | null;
   open: boolean;
-  rights: { read: boolean; manage: boolean; configure: boolean };
+  rights: { read: boolean; manage: boolean; configure: boolean; qr: boolean };
   settings: {
     accepting: boolean;
     uniqueEmail: boolean;
