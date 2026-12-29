@@ -1,6 +1,6 @@
 # Roadmap
 
-**Fase 11 en desarrollo local.** MariaDB 11.4 LTS independiente en 3307 es el motor oficial. La subfase 3.7 queda abierta como deuda técnica. Se suspenden las correcciones de dependencias de Prisma.
+**Fase 12 — auditoría final y preparación de despliegue, en desarrollo local.** La Fase 11 quedó implementada y verificada localmente. MariaDB 11.4 LTS independiente en 3307 es el motor oficial. La subfase 3.7 permanece abierta; las alertas previas de Prisma se corrigieron en el commit `13ac24b`. El bloque actual mitiga y prueba las renovaciones concurrentes de sesión. No se autoriza un despliegue público.
 
 ## Fase 1 — Configuración y arquitectura inicial
 
@@ -91,7 +91,6 @@ Implementación local con panel general, comparación de eventos, análisis de a
 
 ## Fases posteriores (requieren autorización antes de iniciar)
 
-12. Seguridad integral, rendimiento y pruebas finales.
 13. Preparación controlada para producción.
 
 Dependencias clave: los eventos requieren organización/autorización; formularios preceden inscripciones; inscripciones preceden QR, acreditaciones y certificados; las cuentas de correo requieren autenticación y aislamiento por organización.

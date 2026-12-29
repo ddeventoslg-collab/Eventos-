@@ -1,6 +1,70 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
+test("dos pestañas sin Web Locks toleran renovaciones simultáneas", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  test.skip(
+    !process.env.EVENTFLOW_TEST_DATABASE_URL,
+    "Requiere MariaDB de pruebas configurada.",
+  );
+  await page.context().addInitScript(() => {
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: undefined,
+    });
+  });
+  const email = `renovacion-sin-lock-${randomUUID()}@example.test`;
+  await page.goto("/registro");
+  await page.getByLabel("Nombre completo").fill("Renovación de prueba");
+  await page.getByLabel("Correo electrónico").fill(email);
+  await page
+    .getByLabel("Contraseña", { exact: true })
+    .fill("Clave-ficticia-2026");
+  await page.getByLabel("Confirmar contraseña").fill("Clave-ficticia-2026");
+  await page.getByLabel("Acepto los términos y condiciones.").check();
+  await page.getByLabel("Acepto el tratamiento de datos.").check();
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "Si es posible crear la cuenta",
+  );
+  await page.getByRole("link", { name: "Iniciar sesión" }).click();
+  await page.getByLabel("Correo electrónico").fill(email);
+  await page.getByLabel("Contraseña").fill("Clave-ficticia-2026");
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
+  await expect(page).toHaveURL(/\/app\/organizaciones\/nueva$/);
+  await page.goto("/app/perfil");
+  await expect(page.getByText("Sesión actual")).toBeVisible();
+
+  const otherTab = await page.context().newPage();
+  await otherTab.goto("/app/perfil");
+  await expect(otherTab.getByText("Sesión actual")).toBeVisible();
+  const [first, second] = await Promise.all([
+    page.waitForResponse((response) =>
+      response.url().includes("/api/auth/renew"),
+    ),
+    otherTab.waitForResponse((response) =>
+      response.url().includes("/api/auth/renew"),
+    ),
+    page.getByRole("button", { name: "Renovar sesión" }).click(),
+    otherTab.getByRole("button", { name: "Renovar sesión" }).click(),
+  ]);
+  expect(first.status()).toBe(204);
+  expect(second.status()).toBe(204);
+  await expect
+    .poll(async () =>
+      Promise.all([
+        page.evaluate(async () => (await fetch("/api/auth/me")).status),
+        otherTab.evaluate(async () => (await fetch("/api/auth/me")).status),
+      ]),
+    )
+    .toEqual([200, 200]);
+  await expect(page).toHaveURL(/\/app\/perfil/);
+  await expect(otherTab).toHaveURL(/\/app\/perfil/);
+  await otherTab.close();
+});
+
 test("registro e inicio y cierre de sesión reales", async ({ page }) => {
   test.setTimeout(90000);
   test.skip(

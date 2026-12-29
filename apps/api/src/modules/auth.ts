@@ -8,6 +8,7 @@ import {
   requireSession,
   sessionCookie,
   sessionDuration,
+  inspectPreviousSessionToken,
 } from "../middlewares/session.js";
 import {
   createOneTimeToken,
@@ -264,6 +265,7 @@ export function authRouter(prisma: PrismaClient, mail: TransactionalMailer) {
   router.post("/renew", requireSession(prisma), async (_req, res, next) => {
     try {
       const auth = res.locals.auth;
+      const now = new Date();
       const token = createOneTimeToken();
       const updated = await prisma.session.updateMany({
         where: {
@@ -275,11 +277,21 @@ export function authRouter(prisma: PrismaClient, mail: TransactionalMailer) {
         data: {
           previousTokenHash: auth.tokenHash,
           tokenHash: token.hash,
-          expiresAt: new Date(Date.now() + sessionDuration),
-          lastActiveAt: new Date(),
+          expiresAt: new Date(now.getTime() + sessionDuration),
+          lastActiveAt: now,
         },
       });
       if (updated.count !== 1) {
+        const outcome = await inspectPreviousSessionToken(
+          prisma,
+          auth.sessionId,
+          auth.tokenHash,
+          now,
+        );
+        if (outcome === "overlap") {
+          res.set("Cache-Control", "no-store").status(204).end();
+          return;
+        }
         res.status(401).json({ error: "Sesión no válida." });
         return;
       }

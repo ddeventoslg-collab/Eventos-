@@ -4,6 +4,10 @@ import request from "supertest";
 import { afterAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import { verifyPassword } from "../src/security/tokens.js";
+import {
+  sessionDuration,
+  sessionRenewalGraceMs,
+} from "../src/middlewares/session.js";
 
 const testUrl = process.env.EVENTFLOW_TEST_DATABASE_URL;
 const parsed = testUrl ? new URL(testUrl) : null;
@@ -167,7 +171,28 @@ describe.skipIf(!prisma)("autenticación con MariaDB de pruebas", () => {
     expect(
       (await request(app).get("/api/auth/me").set("Cookie", oldCookie)).status,
     ).toBe(401);
+    expect((await agent.get("/api/auth/me")).status).toBe(200);
+    const rotated = await prisma!.session.findFirstOrThrow({
+      where: { user: { email: otherEmail }, revokedAt: null },
+      select: { id: true },
+    });
+    await prisma!.session.update({
+      where: { id: rotated.id },
+      data: {
+        expiresAt: new Date(
+          Date.now() + sessionDuration - sessionRenewalGraceMs - 1000,
+        ),
+      },
+    });
+    expect(
+      (await request(app).get("/api/auth/me").set("Cookie", oldCookie)).status,
+    ).toBe(401);
     expect((await agent.get("/api/auth/me")).status).toBe(401);
+    expect(
+      await prisma!.auditLog.count({
+        where: { subjectId: rotated.id, action: "auth.token_reuse" },
+      }),
+    ).toBe(1);
     expect(
       (
         await request(app)

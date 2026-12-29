@@ -36,15 +36,22 @@ export function SecurityPage() {
   const navigate = useNavigate();
   const load = useCallback(async () => {
     try {
-      const [s, a, u] = await Promise.all([
-        fetch("/api/auth/sessions"),
-        fetch("/api/auth/security-activity"),
-        fetch("/api/auth/me"),
-      ]);
-      if (s.status === 401 || a.status === 401 || u.status === 401) {
+      let responses: [Response, Response, Response];
+      for (let attempt = 0; ; attempt += 1) {
+        responses = await Promise.all([
+          fetch("/api/auth/sessions"),
+          fetch("/api/auth/security-activity"),
+          fetch("/api/auth/me"),
+        ]);
+        if (!responses.some((response) => response.status === 401)) break;
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+          continue;
+        }
         navigate("/iniciar-sesion", { replace: true });
         return;
       }
+      const [s, a, u] = responses;
       if (!s.ok || !a.ok || !u.ok) throw new Error();
       setSessions(((await s.json()) as { sessions: Session[] }).sessions);
       setActivities(((await a.json()) as { items: Activity[] }).items);
@@ -75,6 +82,22 @@ export function SecurityPage() {
           return;
         }
         if (!response.ok) throw new Error();
+        if (path === "renew") {
+          const deadline = Date.now() + 2000;
+          let active = false;
+          while (Date.now() <= deadline) {
+            const current = await fetch("/api/auth/me", { cache: "no-store" });
+            if (current.ok) {
+              active = true;
+              break;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 100));
+          }
+          if (!active) {
+            navigate("/iniciar-sesion", { replace: true });
+            return;
+          }
+        }
         await load();
       };
       if (path === "renew" && navigator.locks)
