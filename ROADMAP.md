@@ -87,7 +87,7 @@ Plantillas reutilizables, programación individual y masiva, recepción, confirm
 
 ## Fase 11 — Estadísticas, indicadores y reportes
 
-Implementación local con panel general, comparación de eventos, análisis de asistencia, formularios, certificación y comunicaciones. Exportaciones filtradas en XLSX, CSV y PDF. Ver pruebas y límites en PROGRESS.md. Pendiente validación manual del organizador.
+Implementación local con panel general, comparación de eventos, análisis de asistencia, formularios, certificación y comunicaciones. Exportaciones filtradas en XLSX, CSV y PDF. La integración no se pudo verificar porque MariaDBEventFlow114 reportó Running sin escuchar en 3307; Playwright y validación manual quedan pendientes. Ver resultados en PROGRESS.md.
 
 ## Fases posteriores (requieren autorización antes de iniciar)
 
