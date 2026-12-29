@@ -2,11 +2,13 @@
 
 ## Estado actual
 
-### Fase 11 — implementación local, verificación bloqueada por MariaDB
+### Fase 11 — integración verificada localmente
 
-Se implementaron dashboard y reportes multi-organización con indicadores y series calculados desde MariaDB, comparación de hasta dos eventos, filtros, desglose de asistencia/formularios/certificación/comunicaciones y seis exportaciones en XLSX, CSV y PDF. Los endpoints aplican permisos por módulo, limitación de solicitudes, aislamiento de organización y auditoría de exportación. No se añadió migración ni se modificó autenticación.
+Se implementaron dashboard y reportes multi-organización con indicadores y series de MariaDB, comparación de eventos, filtros, desglose de asistencia/formularios/certificación/comunicaciones y exportaciones XLSX, CSV y PDF. API y exports aplican permisos por módulo, aislamiento de organización y auditoría. No se añadieron migraciones.
 
-Verificaciones de este avance: `format:check`, lint, TypeScript y build terminaron sin errores. Vite mantiene su aviso de bundle principal sobre 500 kB y Rollup descartó comentarios `@__PURE__` en Zod. Se comprobó el servicio existente `MariaDBEventFlow114` como Running, pero no abrió un listener en 3307; `prisma:status` devolvió un error del motor de esquema. Vitest terminó con 32/51 pruebas aprobadas y 19 fallidas en 15/23 archivos. Las 19 fallidas corresponden a integraciones que dependen de la base inaccesible y los 32 éxitos no demuestran el flujo integrado de reportes. Los puertos de desarrollo 3000 y 5173 tampoco tenían listener. Playwright y comprobación manual no se ejecutaron por el mismo bloqueo. No se tocaron datos, migraciones ni XAMPP. No declarar la Fase 11 completa hasta repetir las verificaciones con el servicio oficial respondiendo.
+Diagnóstico del incidente: MariaDBEventFlow114 estaba activo con PID 34212 y mysqld.exe de MariaDB 11.4.14. my.ini ya fijaba bind-address=127.0.0.1 y port=3307; el log registra “ready for connections” en 3307. El sandbox restringido impedía que sus procesos abrieran conexiones a loopback y produjo los 19 fallos Vitest anteriores. No era una avería de MariaDB ni se corrigieron sus archivos de configuración. Con ejecución local autorizada, las cuentas eventflow_app, eventflow_test y eventflow_migrate autenticaron contra sus bases previstas; Prisma confirmó 14 migraciones aplicadas y la API y el proxy Vite respondieron status: ok, con base ok.
+
+Para evitar que Playwright agote límites al compartir un API de prueba, local-db.cjs marca el proceso con EVENTFLOW_TEST_MODE=1. Solo bajo esa variable los límites de prueba se elevan; los valores normales siguen en 600 solicitudes API y 30 intentos públicos de autenticación. npm run test: 23 archivos, 51/51 pruebas. Playwright secuencial: 23/23, incluido el panel de indicadores y descargas XLSX/CSV/PDF filtradas. format:check, lint, typecheck y build aprobaron. Vite advierte que el bundle principal mide 514 kB y Rollup descarta anotaciones @**PURE** de Zod. API (3000) y Vite (5173) quedaron activos. No se tocaron XAMPP, credenciales, datos de desarrollo ni migraciones. La subfase 3.7 permanece abierta y no se inició la Fase 12.
 
 ### Fase 10 completada funcionalmente
 

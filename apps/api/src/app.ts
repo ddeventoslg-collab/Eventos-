@@ -73,7 +73,7 @@ export const createApp = ({
       windowMs: 15 * 60 * 1000,
       // El shell y la administración cargan varios recursos por pantalla;
       // la autenticación y las operaciones sensibles tienen límites adicionales.
-      limit: 600,
+      limit: process.env.EVENTFLOW_TEST_MODE === "1" ? 5000 : 600,
       standardHeaders: "draft-8",
       legacyHeaders: false,
       message: {

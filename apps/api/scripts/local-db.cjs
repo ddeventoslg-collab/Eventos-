@@ -35,6 +35,7 @@ if (testing) {
     mode === "playwright" ? process.env.PLAYWRIGHT_PORT || "5174" : "5173";
   const origin = "http://localhost:" + port;
   Object.assign(process.env, {
+    EVENTFLOW_TEST_MODE: "1",
     DATABASE_URL: database,
     EVENTFLOW_TEST_DATABASE_URL: database,
     PLAYWRIGHT_PORT: port,

@@ -35,7 +35,11 @@ export function authRouter(prisma: PrismaClient, mail: TransactionalMailer) {
   });
   const publicLimit = rateLimit({
     windowMs: throttleWindow,
-    limit: 30,
+    limit:
+      process.env.NODE_ENV !== "production" &&
+      process.env.EVENTFLOW_TEST_MODE === "1"
+        ? 500
+        : 30,
     standardHeaders: "draft-8",
     legacyHeaders: false,
     message: { error: "Demasiados intentos. Inténtalo más tarde." },
