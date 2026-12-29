@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { Router, type RequestHandler } from "express";
 import sharp from "sharp";
+import { reportsRouter } from "./reports.js";
 import { eventRouter } from "./events.js";
 import { qrRouter } from "./qr.js";
 import { communications } from "./communications.js";
@@ -207,6 +208,11 @@ export function organizationRouter(prisma: PrismaClient) {
     organizationScope(prisma, "forms:manage"),
     organizationScope(prisma, "events:read"),
     formRouter(prisma),
+  );
+  router.use(
+    "/:organizationId/reports",
+    organizationScope(prisma, "reports:read"),
+    reportsRouter(prisma),
   );
   router.use("/:organizationId/events", eventRouter(prisma));
   router.get("/", async (_req, res, next) => {

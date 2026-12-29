@@ -1,5 +1,15 @@
 # EventFlow QR
 
+## Estadísticas y reportes locales
+
+1. Abre el [dashboard](http://localhost:5173/app/dashboard) con tu organización activa. Las tarjetas usan registros de MariaDB. Elige un indicador en el gráfico para ver sus valores diarios.
+2. En [Reportes y estadísticas](http://localhost:5173/app/reportes), selecciona un evento y opcionalmente otro para comparar. Las fechas incluyen ambos extremos y filtran el día de inicio del evento en Bogotá. El estado corresponde al evento. La actividad de esos eventos se muestra en sus fechas reales, incluso antes del inicio.
+3. Consulta confirmaciones, aforo y participación. Abre una pregunta para consultar cuántas personas respondieron y la distribución de opciones. Las respuestas libres individuales requieren la exportación autorizada.
+4. Selecciona inscripciones, participantes, asistencia, certificados, comunicaciones o formularios y descarga Excel, CSV o PDF. Los filtros se aplican de nuevo al descargar. El reporte refleja el estado actual en ese momento. Protege los archivos con datos personales.
+5. Pulsa **Actualizar** para consultar cambios o **Limpiar filtros** para recuperar el conjunto completo. El guion indica que falta un denominador. El buzón local se presenta por separado de los mensajes aceptados por un proveedor.
+
+La Fase 10 se completó funcionalmente con la cuenta restringida de Gmail. La revocación pausó el trabajo de prueba y la nueva autorización permitió reintentar ese mismo trabajo. No repitas el ensayo de cinco mensajes para consultar estadísticas.
+
 ## 10.1 · Prueba de recepción real en Gmail
 
 Una vez autorizado Gmail, en [Cuentas conectadas](http://localhost:5173/app/correos/cuentas) pulsa una vez **Probar cinco mensajes en mi Gmail**. Este asistente sustituye los pasos manuales 7 y 8. Usa una cuenta con permisos de creación, publicación, inscripciones, QR, certificación, comunicaciones e historial. Mantén la página abierta mientras se crean los datos y se consulta la cola. Si se interrumpe, revisa el historial antes de repetir. Cada ejecución crea un evento local diferente, un formulario, una inscripción de aforo único y un certificado marcado sin validez. No elimina los registros.

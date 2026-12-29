@@ -1,5 +1,16 @@
 # Arquitectura
 
+## Indicadores y exportaciones por organización
+
+GET /api/organizations/:organizationId/reports usa la sesión y la membresía vigentes, reports:read y events:read. Verifica los dos identificadores de evento contra el catálogo de la organización y valida fechas y estados con Zod. Aplica permisos adicionales por sección. Los datos de participantes requieren participants:read y las respuestas requieren además forms:manage. La asistencia requiere attendance:manage, la certificación certificates:manage y la exportación de certificados requiere ambos. Para mensajes se exigen communications:manage y emails:history.
+
+El panel resumido omite catálogo y respuestas. Las consultas proyectan los campos necesarios y agrupan por evento y versión para evitar una consulta por participante. El resumen omite correos, nombres de participantes, respuestas libres, MIME, códigos y documentos. La API entrega descargas privadas sin caché y audita actor, organización, tipo y formato. Se reutiliza fflate 0.8.4 para empaquetar Open XML con cadenas explícitas. CSV emplea BOM, punto y coma y protección contra fórmulas. PDF usa pdf-lib, paginación horizontal A4 y Helvetica. Los caracteres fuera de la fuente se sustituyen por un signo de interrogación, por lo que conviene usar XLSX o CSV para texto multilingüe.
+
+- Inscripciones incluye todos los estados. Ocupación divide pendientes y confirmados entre la suma de aforos definidos, excluyendo eventos sin límite de ambos términos. La asistencia divide confirmados con al menos una entrada vigente entre confirmados. Cada inscripción cuenta una vez por evento y una vez por día de bloque.
+- La última revisión por bloque prevalece. Para el porcentaje individual se exige salida en modo PAIR. Se distingue el mínimo del plan de asistencia de los mínimos por tipo de certificado. Emitidos incluye revocaciones y reexpediciones históricas. Pendientes cuenta cada combinación de confirmado y política aplicable sin certificado vigente que cumple el mínimo en un evento publicado o finalizado.
+- La evolución diaria recoge hechos registrados, agrupados en Bogotá, sin interpolar días ni reconstruir estados históricos inexistentes. Los correos se distinguen por estado y la aceptación del proveedor usa la última actualización del trabajo aceptado. No implica entrega.
+- Los filtros de inicio delimitan la selección de eventos. El cálculo y la generación de archivos se realizan en memoria por solicitud. No se midió carga extrema. Para volúmenes elevados conviene acotar la selección y evaluar exportación por lotes.
+
 ## Comunicaciones por organización
 
 La API valida membresía, permisos de eventos, participantes y comunicaciones, propiedad del remitente y permisos de adjuntos. La conexión Gmail usa OAuth separado con estado, nonce, PKCE y retorno vinculado a sesión y organización. SMTP restringe servidores y exige TLS. Las credenciales persistentes usan AES-256-GCM con contexto de organización y dirección. Desconectar retira el secreto local y pausa trabajos. Al cambiar de remitente se desactivan las reglas para su revisión.

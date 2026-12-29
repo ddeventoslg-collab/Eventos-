@@ -1,5 +1,11 @@
 # Changelog
 
+## Fase 11 — Estadísticas y reportes
+
+- Cierre funcional de la Fase 10 tras abrir los adjuntos, revocar Gmail, volver a vincular y reintentar el trabajo pausado. Se mantiene el envío restringido.
+- Panel con indicadores de MariaDB, evolución diaria, distribución de estados, comparación, asistencia corregida, cumplimiento de certificación, formularios por versión y comunicaciones.
+- Seis reportes en XLSX, CSV y PDF con autorización por módulo y auditoría de exportaciones. Sin migraciones ni cambios de autenticación.
+
 ## Fase 10 — Comunicaciones en local
 
 - Fase 9 completada funcionalmente tras las pruebas manuales del usuario. Se conservan los pendientes de impresión, fuentes y escala.

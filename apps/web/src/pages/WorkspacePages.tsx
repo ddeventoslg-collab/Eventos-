@@ -1,31 +1,20 @@
 import {
-  Activity,
   ArrowRight,
   Award,
   CalendarDays,
-  CheckCircle2,
-  ClipboardList,
-  Mail,
   Plus,
   ScanLine,
   Sparkles,
   UsersRound,
-  type LucideIcon,
 } from "lucide-react";
 import { Link, useOutletContext } from "react-router-dom";
 import type { User } from "../auth/api";
 import type { NavigationItem } from "../navigation";
-import { Badge, Card, EmptyState, TextLink } from "../ui/Primitives";
+import { Badge, Card, TextLink } from "../ui/Primitives";
 import { useOrganizations } from "../organizations/state";
 import { UpcomingEvents } from "./Events";
 
-const metrics: { label: string; icon: LucideIcon; color: string }[] = [
-  { label: "Eventos activos", icon: CalendarDays, color: "blue" },
-  { label: "Participantes registrados", icon: UsersRound, color: "violet" },
-  { label: "Asistencias", icon: CheckCircle2, color: "green" },
-  { label: "Certificados emitidos", icon: Award, color: "orange" },
-  { label: "Correos enviados", icon: Mail, color: "pink" },
-];
+import { Insights } from "./Reports";
 const quickLinks = [
   {
     label: "Explorar eventos",
@@ -114,28 +103,7 @@ export function DashboardPage({ welcome = false }: { welcome?: boolean }) {
           <div className="art-circle" />
         </div>
       </Card>
-      <div className="section-title">
-        <div>
-          <h2>Tu actividad de un vistazo</h2>
-          <p>Un resumen de lo que sucede en tu espacio.</p>
-        </div>
-        <Badge>Datos pendientes</Badge>
-      </div>
-      <div className="metrics-grid">
-        {metrics.map(({ label, icon: Icon, color }) => (
-          <Card className="metric-card" key={label}>
-            <div className="metric-top">
-              <span className={`metric-icon ${color}`}>
-                <Icon size={17} />
-              </span>
-              <span className="metric-dash">—</span>
-            </div>
-            <span className="metric-label">{label}</span>
-            <strong className="metric-value">—</strong>
-            <small>Disponible próximamente</small>
-          </Card>
-        ))}
-      </div>
+      {active && <Insights key={active.id} id={active.id} compact />}
       <div className="dashboard-grid">
         <Card className="events-card">
           <div className="card-heading">
@@ -148,46 +116,6 @@ export function DashboardPage({ welcome = false }: { welcome?: boolean }) {
           {active && (
             <UpcomingEvents key={active.id} organizationId={active.id} />
           )}
-        </Card>
-        <Card className="activity-card">
-          <div className="card-heading">
-            <div>
-              <h2>Actividad reciente</h2>
-              <p>Lo último en tu espacio.</p>
-            </div>
-            <Activity size={18} className="muted-icon" />
-          </div>
-          <EmptyState
-            icon={ClipboardList}
-            title="Todo en calma por aquí"
-            description="La actividad de tu organización aparecerá cuando esté disponible."
-          />
-        </Card>
-      </div>
-      <div className="dashboard-grid lower-grid">
-        <Card className="insights-card">
-          <div className="card-heading">
-            <div>
-              <h2>Resumen de participación</h2>
-              <p>Visualiza cómo crece tu comunidad.</p>
-            </div>
-            <Badge>Pendiente</Badge>
-          </div>
-          <div className="chart-empty">
-            <div className="chart-grid" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <i />
-            </div>
-            <div className="chart-message">
-              <span className="empty-icon">
-                <Activity size={20} />
-              </span>
-              <strong>Los datos contarán la historia</strong>
-              <p>Las estadísticas estarán disponibles con tus eventos.</p>
-            </div>
-          </div>
         </Card>
         <Card className="quick-card">
           <div className="card-heading">

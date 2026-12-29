@@ -1,6 +1,6 @@
 # Roadmap
 
-**Fase 10 en desarrollo local.** MariaDB 11.4 LTS independiente en 3307 es el motor oficial. La subfase 3.7 queda abierta como deuda técnica. Se suspenden las correcciones de dependencias de Prisma.
+**Fase 11 en desarrollo local.** MariaDB 11.4 LTS independiente en 3307 es el motor oficial. La subfase 3.7 queda abierta como deuda técnica. Se suspenden las correcciones de dependencias de Prisma.
 
 ## Fase 1 — Configuración y arquitectura inicial
 
@@ -77,15 +77,20 @@ Completada funcionalmente tras la confirmación manual del usuario. Pendientes c
 
 ## Fase 10 — Comunicaciones y automatización
 
-Implementación local con buzón privado. Pendientes de validación externa Gmail y SMTP.
+Completada funcionalmente. Gmail verificado con envío restringido y revocación real.
+
+Buzón local para pruebas automatizadas. SMTP real pendiente.
 
 Correos personalizados por evento desde la cuenta autorizada del organizador de la misma organización. Envío automático del QR al confirmar cada inscripción, reenvío de QR, notificaciones de cancelación y modificación de eventos, envío automático de certificados, historial de envíos, errores y reintentos. Pausar la cola si se revoca la autorización.
 
 Plantillas reutilizables, programación individual y masiva, recepción, confirmación, rechazo, recordatorios, agradecimientos y baja promocional.
 
+## Fase 11 — Estadísticas, indicadores y reportes
+
+Implementación local con panel general, comparación de eventos, análisis de asistencia, formularios, certificación y comunicaciones. Exportaciones filtradas en XLSX, CSV y PDF. Ver pruebas y límites en PROGRESS.md. Pendiente validación manual del organizador.
+
 ## Fases posteriores (requieren autorización antes de iniciar)
 
-11. Dashboard, reportes y exportaciones.
 12. Seguridad integral, rendimiento y pruebas finales.
 13. Preparación controlada para producción.
 

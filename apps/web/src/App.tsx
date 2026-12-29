@@ -6,6 +6,7 @@ import { lazy, Suspense } from "react";
 import { Participants } from "./pages/Participants";
 import { RegistrationPortal } from "./pages/RegistrationPortal";
 import { LandingPage, NotFoundPage } from "./pages/PublicPages";
+import { Reports } from "./pages/Reports";
 import { DashboardPage, WorkspacePage } from "./pages/WorkspacePages";
 import { navigation } from "./navigation";
 import { ThemeProvider } from "./ui/Theme";
@@ -85,6 +86,7 @@ export function App() {
             >
               <Route element={<WorkspaceGuard />}>
                 <Route path="/app" element={<DashboardPage welcome />} />
+                <Route path="/app/reportes" element={<Reports />} />
                 <Route path="/app/dashboard" element={<DashboardPage />} />
                 {navigation
                   .flatMap((section) => section.items)
@@ -93,6 +95,7 @@ export function App() {
                       ![
                         "/app",
                         "/app/dashboard",
+                        "/app/reportes",
                         "/app/eventos",
                         "/app/formularios",
                         "/app/inscripciones",

@@ -2,13 +2,23 @@
 
 ## Estado actual
 
+### Fase 11 — implementación local, verificación bloqueada por MariaDB
+
+Se implementaron dashboard y reportes multi-organización con indicadores y series calculados desde MariaDB, comparación de hasta dos eventos, filtros, desglose de asistencia/formularios/certificación/comunicaciones y seis exportaciones en XLSX, CSV y PDF. Los endpoints aplican permisos por módulo, limitación de solicitudes, aislamiento de organización y auditoría de exportación. No se añadió migración ni se modificó autenticación.
+
+Verificaciones de este avance: `format:check`, lint, TypeScript y build terminaron sin errores. Vite mantiene su aviso de bundle principal sobre 500 kB y Rollup descartó comentarios `@__PURE__` en Zod. La prueba específica `reports.integration.test.ts` no pudo conectarse a `127.0.0.1:3307`. Una consulta local tampoco encontró listeners en 3000, 5173, 3307 ni 3306; el entorno no permitió consultar Service Control Manager. Por ello quedan pendientes Vitest con MariaDB, Playwright integrado, estado Prisma y confirmación manual. No se reinició ni modificó ningún servicio. No declarar la Fase 11 completa hasta repetir esas comprobaciones con la instancia oficial activa.
+
+### Fase 10 completada funcionalmente
+
+El usuario confirmó que el PNG muestra el QR y el PDF abre con el nombre de prueba y el remitente esperado. El endpoint oficial de revocación respondió HTTP 200 para el proyecto exclusivo de correo. La API detectó la pérdida de autorización, marcó la cuenta REAUTH_REQUIRED y pausó un único trabajo TEST. Los cinco mensajes previamente aceptados conservaron su estado. El usuario volvió a conceder acceso y confirmó la conexión. Gmail aceptó el mismo trabajo TEST en su segundo intento sin repetir el lote. No se comprobó recepción de este reintento. SMTP externo sigue sin prueba real.
+
 ### Subfase 10.1 — Gmail vinculado y envío real restringido
 
 El usuario confirmó el proyecto de correo separado, la verificación del perfil y la vinculación. Se retiró el buzón temporal de verificación tras completar el ensayo (HTTP 204). Permanece el modo de pruebas de Gmail para una sola dirección, sin activar el transporte general. El buzón automatizado continúa aislado.
 
 El retorno descartaba el parámetro iss que exige el documento de descubrimiento de Google. La biblioteca instalada rechazó el intento sin emisor o con emisor alterado antes de llamar al endpoint de tokens. Con el emisor correcto llegó al intercambio simulado. Se transmite ahora el valor original, validado en la interfaz, la API y el cliente OIDC. Se conservan state de un solo uso, nonce, PKCE, sesión y organización. El registro de fallos solo indica la categoría. Se mejoró el contraste del aviso oscuro.
 
-La cuenta local desconectada se reutilizó como GOOGLE CONNECTED. Gmail aceptó al primer intento cinco mensajes reales dirigidos a la propia cuenta de prueba. El historial registra exactamente uno de cada tipo TEST, RECEIVED, CONFIRMED, QR y CERTIFICATE. Cada solicitud utilizó renovación de acceso. El usuario confirmó la recepción en Gmail de los cinco mensajes. Falta confirmación específica de apertura de los adjuntos y revisión visual del remitente y el nombre. Pendiente el ensayo de revocación real. La Fase 10 y la subfase 3.7 permanecen abiertas.
+La cuenta local desconectada se reutilizó como GOOGLE CONNECTED. Gmail aceptó al primer intento cinco mensajes reales dirigidos a la propia cuenta de prueba. El historial registra exactamente uno de cada tipo TEST, RECEIVED, CONFIRMED, QR y CERTIFICATE. Cada solicitud utilizó renovación de acceso. El usuario confirmó la recepción en Gmail de los cinco mensajes. Ver cierre y revocación arriba. La subfase 3.7 permanece abierta.
 
 Pruebas específicas aprobadas en el entorno aislado con cinco comprobaciones Vitest de Gmail y comunicaciones y cuatro escenarios Playwright. Cubren emisor ausente, manipulado o repetido, estado, permisos, revocación simulada, personalización, adjuntos y modo oscuro. Formato, TypeScript, lint y build aprobados, con el aviso previo de tamaño de Vite.
 
