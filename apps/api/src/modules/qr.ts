@@ -6,11 +6,12 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { authorizeMembership } from "../security/permissions.js";
 import { hashToken } from "../security/tokens.js";
 import { stamp, record } from "./attendance.js";
+import { env } from "../config/env.js";
 
 type Tx = Prisma.TransactionClient;
 type Ref = { organizationId: string; registrationId: string };
 function identifier(pass: Ref & { id: string }) {
-  const key = process.env.QR_SIGNING_KEY;
+  const key = env.QR_SIGNING_KEY;
   if (!key || !/^[a-f0-9]{64}$/i.test(key))
     throw Error("Falta configuración QR");
   return (

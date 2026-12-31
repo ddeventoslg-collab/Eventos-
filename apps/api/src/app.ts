@@ -10,6 +10,7 @@ import express, {
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
 
 import { allowedOrigins } from "./config/env.js";
 import { verification } from "./modules/certificates.js";
@@ -42,6 +43,7 @@ export const createApp = ({
   const app = express();
 
   app.disable("x-powered-by");
+  if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
   app.use((_request, response, next) => {
     response.locals.requestId = randomUUID();
     response.setHeader("X-Request-Id", response.locals.requestId);
@@ -159,6 +161,24 @@ export const createApp = ({
   if (prisma) app.use("/api/organizations", organizationRouter(prisma));
   if (prisma) app.use("/api/invitations", invitationRouter(prisma));
   if (prisma) app.use("/api/platform", platformRouter(prisma));
+
+  if (process.env.NODE_ENV === "production") {
+    const webDist = fileURLToPath(new URL("../../web/dist", import.meta.url));
+    app.use(express.static(webDist, { index: false }));
+    app.use((request, response, next) => {
+      if (
+        request.method !== "GET" ||
+        request.path === "/api" ||
+        request.path.startsWith("/api/")
+      ) {
+        next();
+        return;
+      }
+      response.sendFile(`${webDist}/index.html`, (error) => {
+        if (error) next(error);
+      });
+    });
+  }
 
   app.use((_request, response) => {
     response.status(404).json({ error: "Ruta no encontrada." });

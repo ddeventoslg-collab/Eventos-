@@ -20,7 +20,7 @@ export const external = trial.active
     env.MAIL_REAL_SEND_ENABLED === "1" &&
     env.NODE_ENV !== "test";
 const key = () => {
-  const k = Buffer.from(process.env.TOKEN_ENCRYPTION_KEY ?? "", "base64");
+  const k = Buffer.from(env.TOKEN_ENCRYPTION_KEY, "base64");
   if (k.length !== 32) throw Error("KEY");
   return k;
 };

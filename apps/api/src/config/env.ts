@@ -35,6 +35,7 @@ const envSchema = z.object({
     .string()
     .url()
     .default("http://localhost:3000/api/auth/google/callback"),
+  QR_SIGNING_KEY: z.string().default(""),
   TOKEN_ENCRYPTION_KEY: z.string().default(""),
   GMAIL_CLIENT_ID: z.string().default(""),
   GMAIL_CLIENT_SECRET: z.string().default(""),
@@ -100,6 +101,10 @@ if (parsed.data.NODE_ENV === "production") {
     if (encryptionKey.length !== 32)
       throw new Error("TOKEN_ENCRYPTION_KEY debe codificar 32 bytes.");
   }
+  if (
+    !/^[a-f0-9]{64}$/i.test(parsed.data.QR_SIGNING_KEY)
+  )
+    throw new Error("QR_SIGNING_KEY debe contener 64 caracteres hexadecimales.");
   const googleConfigured = Boolean(
     parsed.data.GOOGLE_CLIENT_ID || parsed.data.GOOGLE_CLIENT_SECRET,
   );
