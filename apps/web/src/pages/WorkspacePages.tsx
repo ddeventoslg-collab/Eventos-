@@ -7,14 +7,18 @@ import {
   Sparkles,
   UsersRound,
 } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import type { User } from "../auth/api";
 import type { NavigationItem } from "../navigation";
 import { Badge, Card, TextLink } from "../ui/Primitives";
 import { useOrganizations } from "../organizations/state";
-import { UpcomingEvents } from "./Events";
-
-import { Insights } from "./Reports";
+const UpcomingEvents = lazy(async () => ({
+  default: (await import("./Events")).UpcomingEvents,
+}));
+const Insights = lazy(async () => ({
+  default: (await import("./Reports")).Insights,
+}));
 const quickLinks = [
   {
     label: "Explorar eventos",
@@ -103,7 +107,9 @@ export function DashboardPage({ welcome = false }: { welcome?: boolean }) {
           <div className="art-circle" />
         </div>
       </Card>
-      {active && <Insights key={active.id} id={active.id} compact />}
+      <Suspense fallback={<p role="status">Cargando resumen…</p>}>
+        {active && <Insights key={active.id} id={active.id} compact />}
+      </Suspense>
       <div className="dashboard-grid">
         <Card className="events-card">
           <div className="card-heading">
@@ -114,7 +120,9 @@ export function DashboardPage({ welcome = false }: { welcome?: boolean }) {
             <TextLink to="/app/eventos">Ver todos</TextLink>
           </div>
           {active && (
-            <UpcomingEvents key={active.id} organizationId={active.id} />
+            <Suspense fallback={<p role="status">Cargando eventos…</p>}>
+              <UpcomingEvents key={active.id} organizationId={active.id} />
+            </Suspense>
           )}
         </Card>
         <Card className="quick-card">

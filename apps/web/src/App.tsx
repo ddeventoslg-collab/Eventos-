@@ -1,24 +1,26 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import { AppShell } from "./layout/AppShell";
-import { Events } from "./pages/Events";
-import { Forms } from "./pages/Forms";
 import { lazy, Suspense } from "react";
-import { Participants } from "./pages/Participants";
 import { RegistrationPortal } from "./pages/RegistrationPortal";
 import { LandingPage, NotFoundPage } from "./pages/PublicPages";
-import { Reports } from "./pages/Reports";
 import { DashboardPage, WorkspacePage } from "./pages/WorkspacePages";
 import { navigation } from "./navigation";
 import { ThemeProvider } from "./ui/Theme";
 import { Protected, RealAuthPage } from "./auth/Auth";
-import { SecurityPage } from "./pages/SecurityPage";
-import { OrganizationProvider, WorkspaceGuard } from "./organizations/context";
-import { OrganizationForm } from "./organizations/OrganizationPage";
-import { TeamRoute, AcceptInvitation } from "./organizations/TeamPage";
-import { PlatformPage } from "./pages/PlatformPage";
 import { AccountFlows, LocalMailbox } from "./auth/AccountFlows";
 import { OAuthCompletion, OAuthWaiting } from "./auth/OAuthCompletion";
 
+const AppShell = lazy(async () => ({ default: (await import("./layout/AppShell")).AppShell }));
+const Events = lazy(async () => ({ default: (await import("./pages/Events")).Events }));
+const Forms = lazy(async () => ({ default: (await import("./pages/Forms")).Forms }));
+const Participants = lazy(async () => ({ default: (await import("./pages/Participants")).Participants }));
+const Reports = lazy(async () => ({ default: (await import("./pages/Reports")).Reports }));
+const SecurityPage = lazy(async () => ({ default: (await import("./pages/SecurityPage")).SecurityPage }));
+const OrganizationProvider = lazy(async () => ({ default: (await import("./organizations/context")).OrganizationProvider }));
+const WorkspaceGuard = lazy(async () => ({ default: (await import("./organizations/context")).WorkspaceGuard }));
+const OrganizationForm = lazy(async () => ({ default: (await import("./organizations/OrganizationPage")).OrganizationForm }));
+const TeamRoute = lazy(async () => ({ default: (await import("./organizations/TeamPage")).TeamRoute }));
+const AcceptInvitation = lazy(async () => ({ default: (await import("./organizations/TeamPage")).AcceptInvitation }));
+const PlatformPage = lazy(async () => ({ default: (await import("./pages/PlatformPage")).PlatformPage }));
 const Mail = lazy(() => import("./pages/Mail"));
 const Certificates = lazy(() => import("./pages/Certificates"));
 const CertificateCheck = lazy(() => import("./pages/CertificateCheck"));
@@ -30,6 +32,7 @@ export function App() {
   return (
     <ThemeProvider>
       <BrowserRouter>
+        <Suspense fallback={<p role="status">Cargando…</p>}>
         <Routes>
           <Route
             path="/baja"
@@ -208,6 +211,7 @@ export function App() {
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </ThemeProvider>
   );

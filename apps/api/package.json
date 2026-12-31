@@ -13,7 +13,10 @@
     "prisma:generate": "prisma generate --schema prisma/schema.prisma",
     "prisma:migrate": "node scripts/local-db.cjs dev",
     "prisma:deploy": "node scripts/local-db.cjs deploy",
-    "prisma:status": "node scripts/local-db.cjs status"
+    "prisma:status": "node scripts/local-db.cjs status",
+    "demo:status": "node scripts/demo-db.cjs status",
+    "demo:migrate": "node scripts/demo-db.cjs deploy",
+    "demo:seed": "node scripts/demo-db.cjs seed"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

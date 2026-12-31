@@ -93,6 +93,7 @@ test("inscripciones: aislamiento, permisos explícitos, validación, estados y a
         .expect(200);
     await publish(1);
     const admin = root.replace("/events", "/registrations/") + eventId;
+    const foreignAdmin = admin.replace(a.id, b.id);
     const info = async () =>
       (await client.get(admin).set(headers).expect(200)).body;
     const portal = "/api/portal/" + (await info()).publicSlug;
@@ -109,7 +110,7 @@ test("inscripciones: aislamiento, permisos explícitos, validación, estados y a
         .set(headers)
         .send({ ...config, ...patch });
     await client.get(admin).expect(401);
-    await client.get(admin.replace(a.id, b.id)).set(headers).expect(404);
+    await client.get(foreignAdmin).set(headers).expect(404);
     await configure({}).expect(409);
     await client
       .post(event + "/publish")
@@ -169,6 +170,12 @@ test("inscripciones: aislamiento, permisos explícitos, validación, estados y a
     await send({}).expect(409);
     expect((await info()).versions[0].definition.title).toBe("Datos");
     const path = admin + "/participants/" + row.id;
+    await client.get(foreignAdmin).set(headers).expect(404);
+    await client
+      .put(path.replace(a.id, b.id))
+      .set(headers)
+      .send({ name: "Intrusión", email: "foreign@example.test", answers: {} })
+      .expect(404);
     await client
       .post(path.replace(a.id, b.id) + "/status")
       .set(headers)

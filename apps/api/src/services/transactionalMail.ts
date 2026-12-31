@@ -145,6 +145,15 @@ export function createTransactionalMail(prisma: PrismaClient) {
         attempts,
       },
     });
+    if (!sent) {
+      console.warn(
+        JSON.stringify({
+          category: "transactional_mail_delivery_failed",
+          kind,
+          attempts,
+        }),
+      );
+    }
     return sent;
   }
   return {

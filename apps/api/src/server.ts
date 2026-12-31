@@ -12,7 +12,7 @@ const app = createApp({
 
 const server = app.listen(env.PORT, () => {
   console.info(
-    `API de EventFlow QR disponible en http://localhost:${env.PORT}`,
+    `API de EventFlow QR escuchando en puerto ${env.PORT}`,
   );
 });
 

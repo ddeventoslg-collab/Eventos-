@@ -2,7 +2,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
-  LayoutDashboard,
   Moon,
   QrCode,
   Sparkles,
@@ -128,7 +127,7 @@ export function LandingPage() {
           <div className="feature-heading">
             <div>
               <div className="eyebrow">
-                <span /> TODO CONECTA
+                <span /> TODO CONECTADO
               </div>
               <h2>
                 Menos vueltas.
@@ -200,113 +199,6 @@ export function LandingPage() {
   );
 }
 
-export function AuthPage({ mode }: { mode: "login" | "register" | "recover" }) {
-  const title =
-    mode === "login"
-      ? "Qué bueno verte de nuevo."
-      : mode === "register"
-        ? "Hagamos que algo suceda."
-        : "Recupera tu acceso.";
-  return (
-    <div className="auth-layout">
-      <div className="auth-main">
-        <header>
-          <Brand />
-          <Link className="text-link" to="/">
-            Volver al inicio <ArrowRight size={15} />
-          </Link>
-        </header>
-        <main className="auth-card">
-          <span className="eyebrow">
-            <span /> TU ESPACIO EVENTFLOW
-          </span>
-          <h1>{title}</h1>
-          <p>
-            {mode === "recover"
-              ? "La recuperación de contraseña estará disponible próximamente."
-              : "Pronto podrás acceder a tu espacio y empezar a crear experiencias."}
-          </p>
-          <div className="auth-notice">
-            <Sparkles size={17} />
-            <span>
-              La autenticación está en desarrollo. Estas opciones aún no están
-              habilitadas.
-            </span>
-          </div>
-          {mode !== "recover" && (
-            <div className="provider-buttons">
-              <button type="button" disabled>
-                <b>G</b> Continuar con Google
-              </button>
-              <div className="or-divider">
-                <span /> o con tu correo <span />
-              </div>
-            </div>
-          )}
-          <form onSubmit={(event) => event.preventDefault()}>
-            <label>
-              Correo electrónico
-              <input type="email" placeholder="nombre@ejemplo.com" disabled />
-            </label>
-            {mode !== "recover" && (
-              <label>
-                Contraseña
-                <input type="password" placeholder="Tu contraseña" disabled />
-              </label>
-            )}
-            {mode === "login" && (
-              <Link className="auth-forgot" to="/recuperar-contrasena">
-                ¿Olvidaste tu contraseña?
-              </Link>
-            )}
-            <button
-              className="button button-primary auth-submit"
-              type="submit"
-              disabled
-            >
-              {mode === "login"
-                ? "Iniciar sesión"
-                : mode === "register"
-                  ? "Crear cuenta"
-                  : "Enviar enlace"}
-            </button>
-          </form>
-          <div className="auth-switch">
-            {mode === "login" ? (
-              <>
-                ¿Aún no tienes cuenta?{" "}
-                <Link to="/registro">Crear una cuenta</Link>
-              </>
-            ) : (
-              <>
-                ¿Ya tienes cuenta?{" "}
-                <Link to="/iniciar-sesion">Iniciar sesión</Link>
-              </>
-            )}
-          </div>
-          <Link className="text-link" to="/app">
-            <LayoutDashboard size={16} /> Explorar la interfaz{" "}
-            <ArrowRight size={15} />
-          </Link>
-        </main>
-        <footer>© EventFlow QR · Creado para conectar personas</footer>
-      </div>
-      <aside className="auth-side">
-        <div className="auth-side-art">
-          <span>✳</span>
-          <p>
-            Las mejores historias
-            <br />
-            empiezan cuando
-            <br />
-            <em>nos encontramos.</em>
-          </p>
-          <small>EVENTFLOW QR · PARA LOS MOMENTOS QUE IMPORTAN</small>
-        </div>
-      </aside>
-    </div>
-  );
-}
 export function NotFoundPage() {
   return (
     <main className="not-found">

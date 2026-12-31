@@ -11,6 +11,7 @@ describe("GET /api/health", () => {
     );
 
     expect(response.status).toBe(200);
+    expect(response.headers["x-request-id"]).toMatch(/^[0-9a-f-]{36}$/i);
     expect(response.body).toEqual({
       status: "ok",
       services: { api: "ok", database: "ok" },

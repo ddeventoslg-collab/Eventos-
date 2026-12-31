@@ -12,10 +12,11 @@ const baseURL = `http://localhost:${testPort}`;
 
 export default defineConfig({
   testDir: "./tests",
+  workers: 1,
+  fullyParallel: false,
   use: {
     baseURL,
     browserName: "chromium",
-    launchOptions: { channel: "chrome" },
     screenshot: "only-on-failure",
   },
   webServer: [

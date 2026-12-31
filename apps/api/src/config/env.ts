@@ -35,11 +35,17 @@ const envSchema = z.object({
     .string()
     .url()
     .default("http://localhost:3000/api/auth/google/callback"),
+  TOKEN_ENCRYPTION_KEY: z.string().default(""),
+  GMAIL_CLIENT_ID: z.string().default(""),
+  GMAIL_CLIENT_SECRET: z.string().default(""),
+  EVENT_SMTP_HOSTS: z.string().default(""),
   DATABASE_URL: z
     .string()
     .min(1)
     .default(
-      "mysql://eventflow_app:change_me_local_only@127.0.0.1:3307/eventflow_qr",
+      process.env.NODE_ENV === "production"
+        ? ""
+        : "mysql://eventflow_app:change_me_local_only@127.0.0.1:3307/eventflow_qr",
     ),
 });
 
@@ -49,6 +55,10 @@ if (!parsed.success) {
   throw new Error(
     `Configuración inválida: ${parsed.error.issues.map((issue) => issue.message).join(", ")}`,
   );
+}
+
+if (!process.env.DATABASE_URL) {
+  process.env.DATABASE_URL = parsed.data.DATABASE_URL;
 }
 
 if (parsed.data.NODE_ENV === "production") {
@@ -76,6 +86,57 @@ if (parsed.data.NODE_ENV === "production") {
     parsed.data.LOCAL_MAILBOX_ENABLED === "1"
   )
     throw new Error("El buzón local no está disponible en producción.");
+  const database = new URL(parsed.data.DATABASE_URL);
+  if (
+    database.protocol !== "mysql:" ||
+    !database.hostname ||
+    !database.pathname.slice(1) ||
+    !database.username ||
+    !database.password
+  )
+    throw new Error("DATABASE_URL debe ser una conexión MariaDB completa.");
+  if (parsed.data.TOKEN_ENCRYPTION_KEY) {
+    const encryptionKey = Buffer.from(parsed.data.TOKEN_ENCRYPTION_KEY, "base64");
+    if (encryptionKey.length !== 32)
+      throw new Error("TOKEN_ENCRYPTION_KEY debe codificar 32 bytes.");
+  }
+  const googleConfigured = Boolean(
+    parsed.data.GOOGLE_CLIENT_ID || parsed.data.GOOGLE_CLIENT_SECRET,
+  );
+  if (
+    googleConfigured &&
+    (!parsed.data.GOOGLE_CLIENT_ID || !parsed.data.GOOGLE_CLIENT_SECRET)
+  )
+    throw new Error("La configuración OAuth de Google está incompleta.");
+  if (googleConfigured && !parsed.data.TOKEN_ENCRYPTION_KEY)
+    throw new Error("OAuth requiere TOKEN_ENCRYPTION_KEY.");
+  const mailOAuthConfigured = Boolean(
+    parsed.data.GMAIL_CLIENT_ID || parsed.data.GMAIL_CLIENT_SECRET,
+  );
+  if (
+    mailOAuthConfigured &&
+    (!parsed.data.GMAIL_CLIENT_ID || !parsed.data.GMAIL_CLIENT_SECRET)
+  )
+    throw new Error("La autorización OAuth de correo está incompleta.");
+  if (mailOAuthConfigured && !parsed.data.TOKEN_ENCRYPTION_KEY)
+    throw new Error("OAuth de correo requiere TOKEN_ENCRYPTION_KEY.");
+  const smtpConfigured = Boolean(
+    parsed.data.SMTP_HOST || parsed.data.SMTP_USER || parsed.data.SMTP_PASSWORD,
+  );
+  if (parsed.data.MAIL_TRANSPORT === "smtp") {
+    if (
+      parsed.data.MAIL_REAL_SEND_ENABLED !== "1" ||
+      !parsed.data.MAIL_FROM ||
+      !parsed.data.SMTP_HOST ||
+      !parsed.data.SMTP_USER ||
+      !parsed.data.SMTP_PASSWORD
+    )
+      throw new Error("SMTP real requiere activación y configuración completa.");
+  } else if (parsed.data.MAIL_REAL_SEND_ENABLED === "1" || smtpConfigured) {
+    throw new Error("La configuración SMTP no coincide con MAIL_TRANSPORT.");
+  }
+  if (parsed.data.MAIL_TRANSPORT === "smtp" && !parsed.data.TOKEN_ENCRYPTION_KEY)
+    throw new Error("SMTP requiere TOKEN_ENCRYPTION_KEY.");
 }
 
 if (

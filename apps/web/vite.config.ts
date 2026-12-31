@@ -7,6 +7,21 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    build: {
+      chunkSizeWarningLimit: 500,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes("node_modules")) return;
+            if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return "react-vendor";
+            if (/node_modules\/react-router/.test(id)) return "router-vendor";
+            if (/node_modules\/(recharts|d3-)/.test(id)) return "charts-vendor";
+            if (/node_modules\/(pdf-lib|@pdf-lib|fflate|qrcode|jsqr)\//.test(id)) return "document-vendor";
+            if (/node_modules\/(lucide-react|lucide)\//.test(id)) return "icons-vendor";
+          },
+        },
+      },
+    },
     server: {
       port: 5173,
       strictPort: true,

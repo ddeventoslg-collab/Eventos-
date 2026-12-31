@@ -14,6 +14,12 @@ Límites residuales: durante la ventana de 30 segundos el token anterior no pued
 
 Verificación del bloque: Vitest 23 archivos, 55/55; Playwright secuencial, 24/24 (incluye dos pestañas sin Web Locks, renovación y autenticación existentes); `format:check`, lint, typecheck y build aprobaron. Prisma confirmó 14 migraciones y `Database schema is up to date!`; no se cambió el esquema ni se aplicaron migraciones. Las pruebas escribieron exclusivamente en `eventflow_qr_test`. El build conserva los avisos conocidos de bundle principal superior a 500 kB y anotaciones de Zod descartadas por Rollup.
 
+### Correcciones puntuales de interfaz y observabilidad
+
+Se reemplazó el rótulo de la landing por “TODO CONECTADO” y se eliminó `AuthPage`, que estaba obsoleta; `/iniciar-sesion` continúa usando `RealAuthPage`. `DATABASE_URL` conserva su valor local predeterminado en desarrollo y test, y es obligatorio en producción. La API incluye `X-Request-Id` en las respuestas y registra fallos de salud de base de datos y errores globales con metadatos estructurados sin incluir mensajes, cookies, tokens ni contenido de solicitudes. No se avanzó de fase.
+
+Validación real de este bloque: `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run test` (23 archivos, 55/55) y `npm.cmd run build` aprobaron. Vite conserva los avisos de anotaciones de Zod y del chunk principal de 514 kB. Test y build necesitaron ejecución fuera del sandbox porque esbuild falló con `spawn EPERM` dentro de él.
+
 ### Fase 11 — integración verificada localmente
 
 Se implementaron dashboard y reportes multi-organización con indicadores y series de MariaDB, comparación de eventos, filtros, desglose de asistencia/formularios/certificación/comunicaciones y exportaciones XLSX, CSV y PDF. API y exports aplican permisos por módulo, aislamiento de organización y auditoría. No se añadieron migraciones.

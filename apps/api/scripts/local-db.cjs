@@ -6,14 +6,16 @@ const { parse } = require("dotenv");
 const [mode, ...args] = process.argv.slice(2);
 const testing = ["vitest", "playwright"].includes(mode);
 const file = testing ? ".env.testing" : ".env.migration";
-const config = parse(readFileSync(resolve(__dirname, "..", file)));
+const config = testing && process.env.EVENTFLOW_TEST_DATABASE_URL
+  ? { EVENTFLOW_TEST_DATABASE_URL: process.env.EVENTFLOW_TEST_DATABASE_URL }
+  : parse(readFileSync(resolve(__dirname, "..", file)));
 
 function connection(value, database, account) {
   const url = URL.parse(value);
   if (
     !url ||
     url.protocol !== "mysql:" ||
-    url.host !== "127.0.0.1:3307" ||
+    !["127.0.0.1:3307", "127.0.0.1:3306"].includes(url.host) ||
     url.pathname !== "/" + database ||
     url.username !== account ||
     !url.password ||

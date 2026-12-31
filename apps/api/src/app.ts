@@ -9,6 +9,7 @@ import express, {
 } from "express";
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
+import { randomUUID } from "node:crypto";
 
 import { allowedOrigins } from "./config/env.js";
 import { verification } from "./modules/certificates.js";
@@ -41,6 +42,11 @@ export const createApp = ({
   const app = express();
 
   app.disable("x-powered-by");
+  app.use((_request, response, next) => {
+    response.locals.requestId = randomUUID();
+    response.setHeader("X-Request-Id", response.locals.requestId);
+    next();
+  });
   app.use(helmet());
   app.use(
     cors({
@@ -89,7 +95,25 @@ export const createApp = ({
         status: "ok",
         services: { api: "ok", database: "ok" },
       });
-    } catch {
+    } catch (error: unknown) {
+      const errorName = error instanceof Error ? error.name : "UnknownError";
+      const rawCode =
+        typeof error === "object" && error !== null && "code" in error
+          ? (error as { code?: unknown }).code
+          : undefined;
+      console.error(
+        JSON.stringify({
+          requestId: response.locals.requestId,
+          method: _request.method,
+          path: _request.path,
+          errorName,
+          errorCode:
+            typeof rawCode === "string" && /^[A-Z0-9_-]{1,64}$/i.test(rawCode)
+              ? rawCode
+              : null,
+          category: "database_health_check_failed",
+        }),
+      );
       response.status(503).json({
         status: "degraded",
         services: { api: "ok", database: "unavailable" },
@@ -143,13 +167,32 @@ export const createApp = ({
   app.use(
     (
       error: Error,
-      _request: Request,
+      request: Request,
       response: Response,
       _next: NextFunction,
     ) => {
       void _next;
 
-      if (error.message === "Origen no autorizado por CORS.") {
+      const rawCode =
+        typeof error === "object" && error !== null && "code" in error
+          ? (error as Error & { code?: unknown }).code
+          : undefined;
+      const corsRejected = error.message === "Origen no autorizado por CORS.";
+      console.error(
+        JSON.stringify({
+          requestId: response.locals.requestId,
+          method: request.method,
+          path: request.path,
+          errorName: error.name || "Error",
+          errorCode:
+            typeof rawCode === "string" && /^[A-Z0-9_-]{1,64}$/i.test(rawCode)
+              ? rawCode
+              : null,
+          category: corsRejected ? "cors_rejected" : "internal_error",
+        }),
+      );
+
+      if (corsRejected) {
         response.status(403).json({ error: error.message });
         return;
       }

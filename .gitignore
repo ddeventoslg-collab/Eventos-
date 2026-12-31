@@ -1,22 +1,29 @@
 # Dependencies and generated assets
 node_modules/
 dist/
+build/
 coverage/
 .vite/
 playwright-report/
 test-results/
 
 # Local configuration and secrets
-.env
-.env.*
+.env*
+.env.demo
+.env.local
 !.env.example
 !.env.*.example
+.env.demo.example
+credentials/
+**/credentials/
 
 # Prisma and local storage
 storage/*
 !storage/.gitkeep
 
 # Logs and OS/editor files
+logs/
+**/logs/
 *.log
 npm-debug.log*
 .DS_Store

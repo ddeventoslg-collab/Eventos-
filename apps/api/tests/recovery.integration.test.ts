@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import { hashToken } from "../src/security/tokens.js";
 import { createTransactionalMail } from "../src/services/transactionalMail.js";
+import { issueVerification } from "../src/modules/accountRecovery.js";
 
 const url = process.env.EVENTFLOW_TEST_DATABASE_URL;
 const destination = url ? new URL(url) : null;
@@ -290,6 +291,45 @@ describe.skipIf(!prisma)(
         where: { recipientHash: hashToken(`mail-recipient:${address}`) },
       });
       expect(records.some((item) => item.status === "RATE_LIMITED")).toBe(true);
+    }, 30000);
+    it("permite recuperar una verificación fallida con reenvío genérico y rotación del token", async () => {
+      const user = await prisma!.user.create({
+        data: {
+          email: `reenvio-${randomUUID()}@example.test`,
+          passwordHash: "hash-local",
+        },
+      });
+      const outcomes = [false, true];
+      const mail = {
+        send: async () => outcomes.shift() ?? false,
+        localEnabled: false,
+        localMessages: () => [],
+      };
+      const app = createApp({
+        prisma: prisma!,
+        mailer: mail,
+        databaseCheck: async () => {},
+      });
+      const response = () =>
+        request(app)
+          .post("/api/auth/verification/request")
+          .set("Origin", "http://localhost:5173")
+          .send({ email: user.email });
+      await expect(issueVerification(prisma!, mail, user.id, user.email)).resolves.toBeUndefined();
+      const first = await prisma!.emailVerificationToken.findFirstOrThrow({
+        where: { userId: user.id },
+      });
+      const firstResponse = await response();
+      expect(firstResponse.status).toBe(200);
+      expect(firstResponse.body.message).toBeTruthy();
+      const tokens = await prisma!.emailVerificationToken.findMany({
+        where: { userId: user.id },
+        orderBy: { createdAt: "desc" },
+      });
+      expect(tokens).toHaveLength(2);
+      expect(tokens[1]?.usedAt).not.toBeNull();
+      expect(tokens[0]?.usedAt).toBeNull();
+      expect(first.tokenHash).not.toBe(tokens[0]?.tokenHash);
     }, 30000);
   },
 );
