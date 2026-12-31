@@ -14,6 +14,7 @@ test-results/
 !.env.example
 !.env.*.example
 .env.demo.example
+!apps/api/.env.demo.example
 credentials/
 **/credentials/
 
